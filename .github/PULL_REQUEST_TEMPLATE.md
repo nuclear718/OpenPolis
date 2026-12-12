@@ -1,19 +1,17 @@
-## 改動與原因
+## Scope and design
 
-<!-- 請寫出玩家或貢獻者看得到的變化、涉及的模組與已知限制。 -->
+<!-- Describe the change, affected modules and limits. Link the issue and the maintainer's prior design approval for features. For a bug, give the shortest reproduction. -->
 
-## 關聯 Issue
+## Evidence
 
-<!-- 新功能必填。附上開工前的 Issue 和維護者同意設計的留言連結。修正問題可用 Closes #123。 -->
+<!-- Include setup, commands, results, coverage gaps and playtest steps. Attach before-and-after evidence for graphics and handling. -->
 
-## 驗證紀錄
+## Rights and AI assistance
 
-<!-- 列出測試環境、python3 tools/check.py 結果、操作步驟與實際結果。手感或畫面改動請附對照證據。 -->
+<!-- Identify all authors, rights holders, dependencies, notices and manifest entries. State "None" or identify AI tools, affected work, rights to inputs, human edits and tests. Keep private documents out of GitHub. -->
 
-## AI 使用與素材來源
+- [ ] I reviewed the entire diff, can explain it and ran `python3 tools/check.py`.
+- [ ] I have authority to submit this work and followed the [clean-room rules](https://github.com/nuclear718/OpenPolis/blob/main/CONTRIBUTING.md).
+- [ ] I recorded asset provenance and retained required notices where applicable.
 
-<!-- 未使用請寫「無」。否則說明工具、產出範圍、人工修改及驗證方式。涉及素材請連結 manifest 項目及授權證明。 -->
-
-- [ ] 我已逐項審查差異並親自驗證，能解釋提交內容。
-- [ ] 我有權提交本次變更，遵守 CONTRIBUTING.md 的潔淨室及授權規範。
-- [ ] 如有新增或替換素材，我已更新 assets/manifest.json，保留必要的署名、授權及修改紀錄。
+**After opening this PR**, the submitter and each author must read the [CLA](https://github.com/nuclear718/OpenPolis/blob/main/CLA.md) and individually post the [signature comment](https://github.com/nuclear718/OpenPolis/blob/main/docs/CLA-CHECK.md). These checkboxes do not sign the CLA.

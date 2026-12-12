@@ -1,30 +1,36 @@
-name: 功能提案
-description: 在動工前討論玩法、技術設計和驗收方式。
-title: "[提案] "
+name: Feature proposal
+description: Agree on a small design with a maintainer before writing code.
+title: "[Feature] "
 body:
   - type: markdown
     attributes:
       value: |
-        請先搜尋既有提案。等維護者在此明確同意設計與範圍後再開始實作。
+        Submit only non-confidential information. Remove personal data, secrets and private chat. Code and artwork for inclusion require a pull request and a [signed CLA](https://github.com/nuclear718/OpenPolis/blob/main/CLA.md).
   - type: textarea
     id: experience
     attributes:
-      label: 玩家或貢獻者遇到什麼問題？
-      description: 描述一個具體情境，以及你期望的體驗。
+      label: "Player or developer need"
+      description: "Describe the situation and desired outcome. Check existing issues first."
     validations:
       required: true
   - type: textarea
     id: design
     attributes:
-      label: 最小可行改動
-      description: 對照 ARCHITECTURE.md，列出會影響的模組、資料檔、相容性與本次不做的部分。
+      label: "Smallest change"
+      description: "Identify affected systems, data, compatibility and what is out of scope."
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: 如何驗收？
-      description: 提供可重現的操作、預期結果與必要的回歸測試。
-      placeholder: 從出生點按下哪些鍵？畫面或遊戲狀態應有什麼變化？
+      label: "How to verify"
+      description: "Give reproducible steps and regression tests. Wait for explicit maintainer agreement here before coding."
     validations:
       required: true
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Feedback terms
+      options:
+        - label: I have the right to share this material. I agree to the [feedback terms](https://github.com/nuclear718/OpenPolis/blob/main/CONTRIBUTING.md#ideas-and-feedback), including commercial use of my suggestions by LiberaNt LLC without compensation or required credit.
+          required: true

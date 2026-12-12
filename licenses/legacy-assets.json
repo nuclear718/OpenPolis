@@ -1,0 +1,131 @@
+{
+  "sha256": {
+    "CC0-1.0": {
+      "assets/openpolis.svg": [
+        "c73d9769b85a7cc6bb401e3d634b9c186d7d08581a19d1f8e06f7e3709c7270f"
+      ],
+      "assets/sky/evening_road_01_puresky_2k.hdr": [
+        "c120097c261e61264363f9c85daa07fd362ca35e007a2fc121ff293fa2316552"
+      ],
+      "assets/surfaces/asphalt_02_arm_1k.jpg": [
+        "56bd8e591a3db579846fcb5185f60b0651e0bd4ea85c3529c339e6746243c9cf"
+      ],
+      "assets/surfaces/asphalt_02_diff_2k.jpg": [
+        "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c"
+      ],
+      "assets/surfaces/asphalt_02_nor_gl_2k.jpg": [
+        "ffe49db71a0fd34c1e259625df66a302a237597d6ef655307987ec4e45bc6f21"
+      ],
+      "assets/surfaces/concrete_floor_02_arm_1k.jpg": [
+        "01d80e4cb4eb4605902d1c1362da1c309fdba5907039acddd9226d893bbd8946"
+      ],
+      "assets/surfaces/concrete_floor_02_diff_1k.jpg": [
+        "6db84a6d87dc50508b9d134d6fbd2b7e876b8081a5f43a118a249ca18de73af5"
+      ],
+      "assets/surfaces/concrete_floor_02_nor_gl_1k.jpg": [
+        "fcda391b57a816d646ae15544688be53790478da5cd48dbe514b3c6901415e61"
+      ],
+      "data/district.json": [
+        "7cc0232b5b957f2c0fdb19c5d1e656d0959e664d5cc375cc45553b8078de1988",
+        "433e2998c0b99d0c9458339cbb15c28439be7f81ae4009ec64e22308244f41d3"
+      ],
+      "data/npcs.json": [
+        "e527328598d7836b69f3fbb31bc5196441d1e343585aa24c3dcc95740a4a0be3",
+        "6bd3d29cf8ac0d4e9b8bc554e4c9066453ab95aa68ec40e03b9529f0eb27295b"
+      ],
+      "data/quests.json": [
+        "f954b2011c18dc52b5b2f97b619a9be82a8a3649010d65cd8c21ee27b1054726",
+        "4c2d0de34f781db039b30a2d006947225c96d121c37188f05f3daa19cae0e660"
+      ],
+      "data/session.json": [
+        "9f5c2b04fbdcf6b7fab62d3571c7315adc15d65905f4ef081dd33aa13babc47e",
+        "c5748934a706b5f51b2b329a6a67fe237a3f2b0eba7cf14b3409d60ecf9b341f"
+      ],
+      "data/strings.json": [
+        "ea8fcc3376df3feabf799569927e1f4a647f6d3b6c1ab804235044f1eec1b4e4",
+        "bbe2ca908e094f3aa2134c59a41c60b41c04ccab8b0b29d76416e199d4217c31"
+      ],
+      "data/vehicle.json": [
+        "6c0109499e820e59ec415890f5ef3f4e080091ffec75b940b37360cdde61648c"
+      ],
+      "docs/screenshots/airborne.jpg": [
+        "a05c8ba78a9cd9e5fef53e0841b4dc7b047da7131cd4a5091d2bba5c5b15f092"
+      ],
+      "docs/screenshots/alloy.png": [
+        "841f16ba84f6bf9967a820c4ed308d2f2dfc98dbf92c4efd61354bc6a2ee536e"
+      ],
+      "docs/screenshots/approach.jpg": [
+        "3d9a64451b966f07e1703719f033482abd28df0637185effb1acb3391b53a93a"
+      ],
+      "docs/screenshots/arrival.jpg": [
+        "cbcdea20aca502ff2a3f4115a84b92ad6e4807f6183a764bc98bb0439c03755d"
+      ],
+      "docs/screenshots/bo.jpg": [
+        "01627d4c8ac4d9c7aa1360d69f9e75a8c132da318d6672586dd338e82ffd875c"
+      ],
+      "docs/screenshots/drive-ja.png": [
+        "61e80ca111919ce882b577aa9e6e03ff736aac5811efe3e1355b6d00230af276",
+        "4d4c2c184bb3beb2018ebc6a9e2c96bdbe4f0a75988c65d4d83d37536c014b13"
+      ],
+      "docs/screenshots/drive-zh-TW.png": [
+        "57f0511e3ae2bd7b6ffd412a1d8e894d3b842406e7ae61e46c757e1129f9d596",
+        "e363ea9d7db6a84cb7326f61ba603bce926ec7f873528a67acb6b25b47733841"
+      ],
+      "docs/screenshots/drive.png": [
+        "ace1504f8f3f7f1b0ea102d2cde046e618274ba7179fad06694b505bdd8869a8",
+        "491bad28a2173e28a26d67330ed087555313b832c3f778ec5c69a5bf6e390a1f",
+        "f49b7cddf1b94232d306880c11e68871ac1a07e9ddbb3263daa64d806caa5136"
+      ],
+      "docs/screenshots/first-brew.webp": [
+        "cf162d2e1e8c39f2b0a6564e2b776d80e1505974bf16d4ea8541fe618ce01183"
+      ],
+      "docs/screenshots/north-quay.jpg": [
+        "5778d95f4b3eefac50ec77057b5869e8a6bad1ace358cfbbe8dfc24539c33cdc"
+      ],
+      "docs/screenshots/on-foot.jpg": [
+        "6daaed8e0d81226d2494519b318a0e1d04419412446b926ca57bf6bf7363e6cd"
+      ],
+      "docs/screenshots/openpolis.jpg": [
+        "9a1731cf5ffb32e9e2eb6ca75b613c94d0ce10c56b79690c99433ec4c0745b3c"
+      ],
+      "docs/screenshots/sol-teal.jpg": [
+        "2c1b118c57321cd689f38b7f5087e2cdc8a5b660e0d0c3a8c6c317c38be1aa62"
+      ],
+      "docs/screenshots/sol-vermilion.jpg": [
+        "4ab6b835fd63c4dd65c87899efcc989636db7e7779868a8a00479c160d5c6acc"
+      ],
+      "docs/screenshots/sora.jpg": [
+        "a75cf55cd39c7cb636f5f64005aa1696151c40a001282511e3368afc77e048d7"
+      ],
+      "docs/screenshots/split-spoke.jpg": [
+        "fe883af5e83fbff959aab2d6b2075d7c200cb66431526472ace52bfb3aea8638"
+      ],
+      "docs/screenshots/sunport-aerial.jpg": [
+        "d738d73247e391b0a753458ed1a308062612e17ee76ee98bb14a0f6a3c33dd99"
+      ],
+      "docs/screenshots/sunport.png": [
+        "533cc87d7ad06ef8cdd7cbe3e04bf5db542499b9ab28792170ad3c57abb4d03c",
+        "4adb9804454ae9cd066ba8c7b53fb68811854bb68da51009a6b55a705f685c05",
+        "40f66775338f6d5dbd4d17a9729b56d66375ebddfbee6b3c232acd9ebd8b8d18"
+      ],
+      "docs/screenshots/tai.jpg": [
+        "dace11a6cd8af4e495e80e16565e89722253d028008b2236abfb7761c357b2cf"
+      ],
+      "docs/screenshots/yun.jpg": [
+        "f179bff1987a47bc89a0782c9128f87bae7e2a784954bbd9f9daa4ec506d2150"
+      ]
+    },
+    "OFL-1.1": {
+      "assets/fonts/BarlowCondensed-BoldItalic.ttf": [
+        "d8694f65cd70c3e5e600ead37657aab0adb5f63b275d0c1f6f4a7046de222145"
+      ],
+      "assets/fonts/NotoSansJP-SemiBold.ttf": [
+        "6fffba7b9c5f31343022734d9de409c942985929f8e8f90a70392c7ad59f2fe4"
+      ],
+      "assets/fonts/NotoSansTC-SemiBold.ttf": [
+        "c0972d478c5bfd2c2e10b3b37099479788433f7c563520a684d8f04287d0189e"
+      ]
+    }
+  },
+  "through_commit": "e4c36e97722b7bdbfcaeae66dc5bade629f72308"
+}

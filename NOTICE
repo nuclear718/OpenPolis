@@ -1,0 +1,30 @@
+OpenPolis
+Required Notice: Copyright (c) 2026 LiberaNt LLC. OpenPolis.
+
+LiberaNt LLC
+30 N Gould St Ste N, Sheridan, WY 82801, USA
+Commercial licenses, rights, brand permissions and notices
+contact@liber-ant.com
+
+This is the source-available edition of OpenPolis. The Company reserves
+commercial exploitation of the rights it controls, subject to existing
+grants, contributor rights, third-party terms and applicable law.
+
+Source code and documentation       LICENSE (PolyForm Noncommercial 1.0.0)
+Original creative assets            LICENSE-ASSETS and assets/manifest.json
+Brand identifiers                   TRADEMARK.md
+External and earlier material       THIRD_PARTY.md and licenses/
+
+Keep the notices and applicable license texts with authorized distributions.
+A license for one component does not grant rights in every other component.
+
+Earlier releases through e4c36e97722b7bdbfcaeae66dc5bade629f72308
+included MIT-licensed code and documentation and CC0 game content.
+Existing rights in that material continue. The new terms govern only
+rights the Company can license, including eligible new contributions and
+new expression in later versions. The historical asset inventory records
+known file versions, not a determination of copyright ownership.
+
+Godot Engine and bundled components retain their respective licenses.
+See licenses/GODOT-LICENSE.txt and licenses/GODOT-COPYRIGHT.txt.
+The font notices are in assets/fonts/. See THIRD_PARTY.md for credits.

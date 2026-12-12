@@ -303,7 +303,7 @@ func _guide() -> void:
 	if state.can_switch:
 		_center(o+Vector2(611,489),state.graphics,18,SEA)
 	draw_line(o+Vector2(42,521),o+Vector2(688,521),Color("335362"),1)
-	_text(o+Vector2(42,556),"OpenPolis  0.1     /     MIT  +  CC0     /     Godot Engine",16,FAINT)
+	_text(o+Vector2(42,556),"OpenPolis  0.1     /     © 2026 LiberaNt LLC     /     Godot Engine",16,FAINT)
 	_text(o+Vector2(42,581),"godotengine.org/license    ·    Barlow Condensed  +  Noto Sans TC / JP  (OFL)",14,FAINT)
 
 func set_paused(value: bool) -> void:

@@ -8,9 +8,13 @@
   <a href="#contribute"><strong>Contribute</strong></a>
 </p>
 
+> **Source-available · LiberaNt LLC**<br>
+> Free for personal, noncommercial play. [Source license](LICENSE) · [Game assets](LICENSE-ASSETS) · [Brand policy](TRADEMARK.md) · [Contributor agreement](CLA.md)<br>
+> For commercial releases, paid hosting or publishing, contact [contact@liber-ant.com](mailto:contact@liber-ant.com).
+
 **The lighthouse crew is waiting for coffee. Someone put a three-metre ramp in your lane.**
 
-Welcome to Sunport, the first 16 blocks of **OpenPolis**, an open-source driving game built with Godot 4 and Jolt Physics. You start outside Coral Cafe in a red Sol 07. Take Yun along for the delivery, slide around the corner by Tide Market, or get out and walk the waterfront.
+Welcome to Sunport, the first 16 blocks of **OpenPolis**, a source-available driving game built with Godot 4 and Jolt Physics. You start outside Coral Cafe in a red Sol 07. Take Yun along for the delivery, slide around the corner by Tide Market, or get out and walk the waterfront.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/airborne.jpg">
@@ -191,21 +195,30 @@ The game checks the data before building the district. Restart after each edit t
 
 **Your first contribution can be a playtest.** Pick a corner, take it twice and tell us where the car stopped doing what you expected. A short clip with the speedometer visible helps someone else repeat the turn.
 
-[Share a playtest](https://github.com/nuclear718/OpenPolis/issues/new?title=%5BPlaytest%5D%20&body=Build%20and%20platform%0A%0AStreet%20or%20landmark%0A%0ASpeed%20and%20inputs%0A%0AWhat%20I%20expected%0A%0AWhat%20happened%0A%0AClip%20or%20screenshot%20%28optional%29%0A) · [Report a bug](https://github.com/nuclear718/OpenPolis/issues/new?template=02-bug.yml) · [Propose a feature](https://github.com/nuclear718/OpenPolis/issues/new?template=01-feature.yml) · [Submit an asset](https://github.com/nuclear718/OpenPolis/issues/new?template=03-asset.yml)
+[Share a playtest](https://github.com/nuclear718/OpenPolis/issues/new?template=04-playtest.yml) · [Report a bug](https://github.com/nuclear718/OpenPolis/issues/new?template=02-bug.yml) · [Propose a feature](https://github.com/nuclear718/OpenPolis/issues/new?template=01-feature.yml) · [Submit an asset](https://github.com/nuclear718/OpenPolis/issues/new?template=03-asset.yml)
+
+Read the [feedback terms](CONTRIBUTING.md#ideas-and-feedback) before sharing ideas. LiberaNt LLC may use submitted feedback commercially without payment or required credit. Keep private information out of issues.
 
 ### Open a pull request
+
+**Each contributor must [sign the CLA](docs/CLA-CHECK.md) on every PR.** You keep ownership of your work and grant LiberaNt LLC a perpetual, non-exclusive license that includes commercial use, closed-source releases and sublicensing. [Read the agreement](CLA.md) before submitting.
 
 1. **Choose one change.** For a new feature, [search the issues](https://github.com/nuclear718/OpenPolis/issues) and get explicit design approval from a maintainer in an issue before coding. Link that comment in your pull request. Documentation fixes can go straight to a pull request.
 2. **Test it.** Run `python3 tools/check.py` from the project root. It verifies asset sources, imports the game, runs the tests and launches an exported pack in all three languages. [One test drives the whole coffee run](tests/playthrough.gd) and checks the landing and payout. No API key is needed.
 3. **Show the result.** Include your setup, steps, results and anything you couldn't test. Play through behavior changes yourself. Add before-and-after captures or measurements for graphics and handling changes. Disclose AI assistance and personally review every change.
 
-The [contributing guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [architecture overview](ARCHITECTURE.md), [playtest plan](docs/PLAYTEST.md) and issue forms are in Traditional Chinese.
+Read the [contributing guide](CONTRIBUTING.md) in English. The [code of conduct](CODE_OF_CONDUCT.md), [architecture overview](ARCHITECTURE.md), and [playtest plan](docs/PLAYTEST.md) are in Traditional Chinese.
 
-## Licenses and credits
+## License and commercial use
 
-Code and documentation use the [MIT License](LICENSE). Original game data, artwork and audio use [CC0 1.0](LICENSE-ASSETS). See [third-party notices](THIRD_PARTY.md) for Godot, fonts, Poly Haven surfaces and the HDR sky.
+LiberaNt LLC manages OpenPolis and reserves commercial rights in the material it controls. The project is **source-available**. Different parts have different permissions.
 
-Record authors, sources, licenses and modifications in the [asset manifest](assets/manifest.json). We reject ripped assets, leaked code and material without clear redistribution rights.
+- **Code and documentation** follow the [PolyForm Noncommercial License 1.0.0](LICENSE). Its permitted purposes include noncommercial use and use by the organizations it lists.
+- **Covered creative assets and world data** are reserved for individual noncommercial play, testing, learning and contributions under the [asset license](LICENSE-ASSETS). Republishing builds or asset packs containing restricted material requires permission.
+- **Names, logos and official world branding** follow the [trademark policy](TRADEMARK.md). Identify development forks as unofficial.
+- **Earlier releases and external components** retain their existing terms. Prior MIT and CC0 grants remain in effect for the material previously released. See the [distribution notice](NOTICE), [third-party credits](THIRD_PARTY.md) and [asset manifest](assets/manifest.json).
+
+For commercial distribution, paid services, console or store publishing, ports and proprietary builds, write to **[LiberaNt LLC](mailto:contact@liber-ant.com)** at **contact@liber-ant.com**. Include your intended use, platforms and business model.
 
 [![Verify and package](https://github.com/nuclear718/OpenPolis/actions/workflows/verify.yml/badge.svg)](https://github.com/nuclear718/OpenPolis/actions/workflows/verify.yml)
 [![Godot 4.6.3](https://img.shields.io/badge/Godot-4.6.3-346c93)](https://godotengine.org/download/archive/4.6.3-stable/)

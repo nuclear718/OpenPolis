@@ -11,7 +11,8 @@
     "author": "OpenPolis contributors",
     "license": "CC0-1.0",
     "source": "Original OpenPolis map, tuning, UI strings, characters and delivery scripts",
-    "changes": "AI-assisted authoring in JSON, verified in engine. Fictional district without imported map data."
+    "changes": "AI-assisted authoring in JSON, verified in engine. Fictional district without imported map data.",
+    "notice": "licenses/LEGACY-CC0.txt"
   },
   {
     "files": [
@@ -25,11 +26,11 @@
     "author": "OpenPolis contributors",
     "license": "CC0-1.0",
     "source": "Original vector emblem and captures from OpenPolis",
-    "changes": "AI-assisted SVG paths. Screenshots rendered in Godot from project code."
+    "changes": "AI-assisted SVG paths. Screenshots rendered in Godot from project code.",
+    "notice": "licenses/LEGACY-CC0.txt"
   },
   {
     "files": [
-      "docs/screenshots/openpolis.jpg",
       "docs/screenshots/first-brew.webp",
       "docs/screenshots/airborne.jpg",
       "docs/screenshots/approach.jpg",
@@ -48,7 +49,18 @@
     "author": "OpenPolis contributors",
     "license": "CC0-1.0",
     "source": "OpenPolis at e5918b8, Sunport district and Sol 07 rendered in Godot 4.6.3 Forward+.",
-    "changes": "AI-assisted camera and input scripts. In-engine cover lettering uses Barlow Condensed and Noto Sans TC. First Brew is a 20 fps WebP encoded with FFmpeg from a driving run. The paint comparison changes only vehicle.json paint to #118c88 in a local copy."
+    "changes": "AI-assisted camera and input scripts. First Brew is a 20 fps WebP encoded with FFmpeg from a driving run. The paint comparison changes only vehicle.json paint to #118c88 in a local copy.",
+    "notice": "licenses/LEGACY-CC0.txt"
+  },
+  {
+    "files": [
+      "docs/screenshots/openpolis.jpg"
+    ],
+    "author": "OpenPolis contributors",
+    "license": "LicenseRef-OpenPolis-Assets",
+    "source": "OpenPolis source-available edition. In-engine Godot capture with Barlow Condensed and Noto Sans TC.",
+    "changes": "AI-assisted camera script and new source-available cover treatment. Restrictions cover only protectable additions. Prior imagery remains CC0 and brand use follows TRADEMARK.md.",
+    "notice": "LICENSE-ASSETS"
   },
   {
     "files": [

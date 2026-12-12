@@ -6,9 +6,14 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from run import ROOT, execute, godot
 
 BUILD = ROOT / "build"
-NOTICES = ("LICENSE", "LICENSE-ASSETS", "THIRD_PARTY.md", "licenses/GODOT-LICENSE.txt",
-           "licenses/GODOT-COPYRIGHT.txt", "assets/fonts/Barlow-OFL.txt",
-           "assets/fonts/Noto-OFL.txt", "assets/manifest.json")
+# Also used by check.py. Only approved public files belong in downloadable builds.
+NOTICES = (
+    "LICENSE", "LICENSE-ASSETS", "NOTICE", "TRADEMARK.md", "THIRD_PARTY.md",
+    "licenses/POLYFORM-NONCOMMERCIAL-1.0.0.txt", "licenses/LEGACY-MIT.txt",
+    "licenses/LEGACY-CC0.txt", "licenses/legacy-assets.json",
+    "licenses/GODOT-LICENSE.txt", "licenses/GODOT-COPYRIGHT.txt",
+    "assets/fonts/Barlow-OFL.txt", "assets/fonts/Noto-OFL.txt", "assets/manifest.json",
+)
 
 
 def package():

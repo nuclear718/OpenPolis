@@ -21,6 +21,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test contribution agreement checks
+        run: python3 .github/scripts/test_cla.py
       - name: Check provenance, import, physics, NPC tools, gameplay and PCK
         run: python3 tools/check.py
       - name: Download official export templates

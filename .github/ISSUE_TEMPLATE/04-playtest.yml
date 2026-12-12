@@ -1,0 +1,43 @@
+name: Playtest report
+description: Share how a corner, landing or delivery felt.
+title: "[Playtest] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit only non-confidential information. Remove personal data, secrets and private chat. Code and artwork for inclusion require a pull request and a [signed CLA](https://github.com/nuclear718/OpenPolis/blob/main/CLA.md).
+  - type: input
+    id: environment
+    attributes:
+      label: "Build and platform"
+      description: "Version, OS and input device."
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: "Street or landmark"
+      description: "Where in Sunport?"
+    validations:
+      required: true
+  - type: textarea
+    id: drive
+    attributes:
+      label: "Speed and inputs"
+      description: "Describe the turn, jump or interaction and how to repeat it."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "What did you expect and what happened?"
+      description: "Tell us what you noticed. A short recording with the speedometer visible is welcome."
+    validations:
+      required: true
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Feedback terms
+      options:
+        - label: I have the right to share this material. I agree to the [feedback terms](https://github.com/nuclear718/OpenPolis/blob/main/CONTRIBUTING.md#ideas-and-feedback), including commercial use of my suggestions by LiberaNt LLC without compensation or required credit.
+          required: true

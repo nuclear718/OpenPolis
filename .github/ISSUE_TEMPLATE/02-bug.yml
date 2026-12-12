@@ -1,30 +1,43 @@
-name: 錯誤回報
-description: 提供環境與最短重現步驟，協助定位問題。
-title: "[錯誤] "
+name: Bug report
+description: Describe a reproducible problem and the expected behavior.
+title: "[Bug] "
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit only non-confidential information. Remove personal data, secrets and private chat. Code and artwork for inclusion require a pull request and a [signed CLA](https://github.com/nuclear718/OpenPolis/blob/main/CLA.md).
   - type: input
     id: environment
     attributes:
-      label: 執行環境
-      description: 請提供版本或 commit、作業系統、Godot 版本或下載包名稱。畫面問題請附 GPU 型號。
+      label: "Build and environment"
+      description: "Commit or build, OS, Godot version, GPU if relevant and whether optional AI was enabled."
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: 如何重現？
-      description: 從啟動遊戲開始，依序列出位置、操作、發生頻率與是否開啟連線 AI。
+      label: "How to reproduce"
+      description: "Start from launch. Include location, actions and frequency."
     validations:
       required: true
   - type: textarea
     id: outcome
     attributes:
-      label: 預期與實際結果
-      description: 若有可供比對的正常版本，也請附上版本號。
+      label: "Expected and actual behavior"
+      description: "Mention a working version if known."
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
-      label: 截圖、錄影或錯誤訊息
-      description: 貼上前請移除金鑰、個人資料和私人對話。
+      label: "Screenshot or log"
+      description: "Redact sensitive information before uploading."
+    validations:
+      required: false
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Feedback terms
+      options:
+        - label: I have the right to share this material. I agree to the [feedback terms](https://github.com/nuclear718/OpenPolis/blob/main/CONTRIBUTING.md#ideas-and-feedback), including commercial use of my suggestions by LiberaNt LLC without compensation or required credit.
+          required: true
