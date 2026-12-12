@@ -44,7 +44,12 @@ if __name__ == "__main__":
     execute(engine, "--import")
     execute(engine, "--quit-after", "30")
     for path in sorted((ROOT / "tests").glob("*.gd")):
-        flags = [] if path.stem == "decisions" else ["--fixed-fps", "60"]
+        # Unbounded fixed-FPS simulation can outrun Jolt workers on small CI hosts.
+        # Drive at real time there. The playthrough keeps a deterministic tick clock.
+        if path.stem in ("driving", "decisions"):
+            flags = ["--max-fps", "120"]
+        else:
+            flags = ["--fixed-fps", "60"]
         execute(engine, *flags, "--script", str(path.relative_to(ROOT)), timeout=90)
     with tempfile.TemporaryDirectory() as temp:
         pack = Path(temp) / "OpenPolis.pck"
