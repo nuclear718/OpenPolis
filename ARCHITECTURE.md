@@ -55,9 +55,10 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 
 [Daylight](game/world/daylight.gd) 用同一個太陽方向控制 HDR 天空、平行光和反射。桌面預設 Forward+。高畫質開啟螢幕空間反射、間接光、體積霧和柔和陰影。F3 在本次遊戲切換畫質，暫停時更新顯示狀態並保留物理狀態。使用 `--graphics=performance` 或 Mobile 時，保留天空反射、近距離陰影與材質貼圖。
 
-- [街區反射](game/world/street_reflections.gd) 在建築生成時記錄外牆包圍盒和招牌色。焦點每移動 5 公尺，選取 74 公尺內最近的 12 棟，提供給車身、車窗、柏油與標線共同使用。變更數量時需一起更新 [shader 陣列](game/world/street_ray.gdshaderinc)。
+- [街區反射](game/world/street_reflections.gd) 在建築生成時記錄外牆包圍盒和招牌色。焦點每移動 5 公尺，選取 74 公尺內最近的 12 棟，提供給車身、車窗、輪圈、柏油與標線共同使用。變更數量時需一起更新 [shader 陣列](game/world/street_ray.gdshaderinc)。
 - 著色器沿反射方向求最近交點，以樓層和窗格近似鏡頭外的立面。落空時沿用天空。這條路徑只算一次反射，沒有逐三角形追蹤或多次反彈。螢幕空間效果在遮擋和畫面邊緣仍會受限。
 - [道路](game/world/road.gdshader) 使用世界座標，讓積水、磨耗和輪跡跨過標線。車漆的金屬度、粗糙度與透明保護層存於頂點 UV 通道。燈殼自發光、煞車燈投光與底盤接觸陰影跟隨車輛，不改變碰撞體。
+- [輪圈](game/vehicle/wheels.gd) 以局部 +X 為外側，四輪共用網格和[金屬著色器](game/vehicle/alloy.gdshader)。轉向與懸吊作用於輪心，輪圈和碟盤一起轉動，卡鉗固定在輪心支架上。遠景使用簡化索引，保留胎徑和輪輻輪廓。
 - 建物以街區為單位合批。店面以視差模擬內部陳列，不能進入。號誌為靜態佈景，外海船隻、山脊和天際線在原有通行範圍之外。
 
 ## 外部美術的提交規格

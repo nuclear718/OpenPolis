@@ -1,5 +1,5 @@
 extends RefCounted
-## A compact reflection scene shared by the bodywork and glass. The GPU traces
+## A compact reflection scene shared by the vehicle and wet pavement. The GPU traces
 ## nearby building envelopes, including geometry behind the camera.
 
 const LIMIT := 12 # Keep in sync with street_ray.gdshaderinc.

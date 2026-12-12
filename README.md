@@ -43,9 +43,9 @@ To choose a language for one session, run `python3 tools/run.py -- --language=ja
 
 ### Graphics
 
-Park at the first intersection and press **F2** to hide the HUD. Scroll up to zoom in, then drag with the right mouse button to watch the storefronts move across the paintwork. Drive away to return to the chase camera.
+Park at the first intersection and press **F2** to hide the HUD. Scroll up to zoom in, then drag with the right mouse button to watch the storefronts move across the paintwork. Drive away to return to the chase camera. [See a close-up of the split-spoke wheels](docs/screenshots/alloy.png).
 
-The default **High quality** mode uses Godot Forward+ with soft shadows, volumetric fog, screen-space reflections and indirect lighting. A shader traces single reflections against nearby building shapes for paint, glass and puddles. It approximates off-screen buildings and does not require hardware ray tracing. Store interiors are decorative.
+The default **High quality** mode uses Godot Forward+ with soft shadows, volumetric fog, screen-space reflections and indirect lighting. A shader traces single reflections against nearby building shapes for the bodywork, wheels, glass and puddles. It approximates off-screen buildings and does not require hardware ray tracing. Store interiors are decorative.
 
 Press **F3** to switch between **High quality** and **Performance** for this session, even while paused. Performance keeps the sky, textured surfaces and shorter-range shadows. To start in this mode, run `python3 tools/run.py -- --graphics=performance`. For the lighter Mobile renderer, use `python3 tools/run.py --rendering-method mobile`. That renderer always uses Performance.
 

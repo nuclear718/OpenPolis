@@ -32,6 +32,7 @@ var _car_mesh: MeshInstance3D
 var _paint: Color
 var _ivory: Color
 var _wheels: Array[Node3D] = []
+var _rims: Array[MeshInstance3D] = []
 var _spin := PackedFloat32Array()
 var _stop_lamps: Array[OmniLight3D] = []
 var _braking := false
@@ -424,23 +425,33 @@ func braking(stop: bool, reverse: bool) -> void:
 
 
 func _tires(hubs: Array) -> void:
-	var tire := Wheels.build(RADIUS, _paint)
+	var tire := Wheels.build(RADIUS)
+	var material := tire.mesh.surface_get_material(0) as ShaderMaterial
+	reflective_surfaces.append(material)
+	var brake := Wheels.caliper(_paint, material)
 	for point: Vector3 in hubs:
 		var pivot := Node3D.new()
 		pivot.position = point + Vector3.DOWN * 0.25
-		var wheel_mesh: MeshInstance3D = tire if _wheels.is_empty() else tire.duplicate()
-		wheel_mesh.rotation.y = PI if point.x < 0 else 0.0
-		pivot.add_child(wheel_mesh)
+		var rim: MeshInstance3D = tire if _wheels.is_empty() else tire.duplicate()
+		var caliper: MeshInstance3D = brake if _wheels.is_empty() else brake.duplicate()
+		rim.basis = Basis(Vector3.UP, PI) if point.x < 0 else Basis.IDENTITY
+		# Both calipers on an axle sit towards the centre of the car.
+		caliper.basis = Basis(Vector3.RIGHT, -signf(point.z)*PI/2) * rim.basis
+		pivot.add_child(rim)
+		pivot.add_child(caliper)
 		add_child(pivot)
 		_wheels.append(pivot)
+		_rims.append(rim)
 		_spin.append(0.0)
 
 
 func wheel(i: int, extension: float, angle: float, distance: float) -> void:
 	var pivot := _wheels[i]
 	pivot.position.y = RADIUS - extension
+	pivot.basis = Basis(Vector3.UP, angle)
 	_spin[i] = wrapf(_spin[i] - distance / RADIUS, -PI, PI)
-	pivot.basis = Basis(Vector3.UP, angle) * Basis(Vector3.RIGHT, _spin[i])
+	var face := Basis(Vector3.UP, PI) if pivot.position.x < 0 else Basis.IDENTITY
+	_rims[i].basis = Basis(Vector3.RIGHT, _spin[i]) * face
 
 
 func _contact_shadow() -> void:

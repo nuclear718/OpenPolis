@@ -1,6 +1,6 @@
 extends RefCounted
 ## Indexed procedural surfaces for the Sol 07. One material per assembly.
-## Finish coordinates are metallic, roughness, clearcoat and emission.
+## Finish coordinates are metallic, roughness, clearcoat and a shader-specific channel.
 
 const Finish = preload("res://game/vehicle/finish.gdshader")
 const SATIN := Vector4(0.20, 0.46, 0.05, 0)
@@ -18,9 +18,19 @@ var _uv := PackedVector2Array()
 var _coat := PackedVector2Array()
 
 
-func finish() -> MeshInstance3D:
+func index_count() -> int:
+	return _indices.size()
+
+
+## An optional second index range supplies a coarser silhouette. Godot chooses
+## the range by projected error (metres on the model), including in shadow passes.
+func finish(shader: Shader = Finish, lod_start := 0, lod_error := 0.0) -> MeshInstance3D:
 	var material := ShaderMaterial.new()
-	material.shader = Finish
+	material.shader = shader
+	var lods := {}
+	if lod_start > 0:
+		lods[lod_error] = _indices.slice(lod_start)
+		_indices.resize(lod_start)
 	var attrs := []
 	attrs.resize(Mesh.ARRAY_MAX)
 	attrs[Mesh.ARRAY_VERTEX] = _points
@@ -30,7 +40,7 @@ func finish() -> MeshInstance3D:
 	attrs[Mesh.ARRAY_TEX_UV] = _uv
 	attrs[Mesh.ARRAY_TEX_UV2] = _coat
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, attrs)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, attrs, [], lods)
 	mesh.surface_set_material(0, material)
 	var part := MeshInstance3D.new()
 	part.mesh = mesh

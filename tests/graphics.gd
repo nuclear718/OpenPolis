@@ -38,7 +38,7 @@ func _run() -> void:
 	var env: Environment = rig.environment
 	var tracer = game.district.reflections
 	var materials: Array[ShaderMaterial] = game.car.reflective_surfaces().duplicate()
-	_check(materials.size() == 2, "bodywork and glass")
+	_check(materials.size() == 3, "bodywork, glass and shared alloy finish")
 	_check(env.sky.sky_material.get_shader_parameter("clouds") is Texture2D, "HDR sky")
 	_check(rig.sun.shadow_enabled, "directional shadows")
 	_check(rig.sun.basis.z.is_equal_approx(rig.SUN.normalized()), "sun aligned to sky")
