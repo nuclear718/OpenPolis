@@ -56,7 +56,14 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 
 改裝廠獨家販售的零件各有一份。交易成功後才更新本局唯一的 Sol 07。渦輪與輪胎透過[車輛](game/vehicle/car.gd)的加速及抓地係數生效。烤漆使用單車的著色器參數，保留飾條及燈具。詳見[改裝測試](tests/tuning.gd)。
 
-[酒吧與改裝廠](game/world/shop_venues.gd)和[各店商品](game/world/shop_goods.gd)使用街區共用的材質與網格。[點唱機](game/core/jukebox.gd)產生兩首循環樂曲，按 J 切換曲目或停止，離開酒吧或停業時同步停止音樂和燈光。
+[酒吧](game/world/shop_venues.gd)和[各店商品](game/world/shop_goods.gd)使用街區共用的材質與網格。[點唱機](game/core/jukebox.gd)產生兩首循環樂曲，按 J 切換曲目或停止，離開酒吧或停業時同步停止音樂和燈光。
+
+### 極速汽車改裝廠
+
+- [廠房](game/world/garage_room.gd)和[設備](game/world/garage_equipment.gd)共用店面座標。雙柱升降機、櫃檯、工具櫃等固定設備保留碰撞。第 4 級換上散落的輪圈、抽屜與漆罐。第 5 級關燈、停業並退出廠內鏡頭。
+- [牆面與地坪](game/world/garage_surface.gdshader)依公尺座標產生板縫、胎痕與油漬。車身、玻璃和輪圈沿[局部反射光線](game/world/garage_ray.gdshaderinc)計算燈帶與廠房的近似倒影，進出門檻時與街景反射混合。
+- [車廠互動](game/core/garage.gd)管理[老闆凱哥](game/actors/garage_owner.gd)和[獨立鏡頭](game/core/garage_camera.gd)。前 3 個視角跟隨實際停車朝向，其餘 4 個以工位及人物為主體。保留原有追車鏡頭的環繞與縮放狀態。
+- [改裝選單](game/ui/garage_panel.gd)處理快捷鍵、滑鼠及拍照構圖。諮詢時依已安裝項目、可用現金及商店庫存產生本地回答。諮詢與隱藏介面期間都禁止交易。回歸測試見[車廠操作](tests/garage.gd)。
 
 ## 內容介面
 

@@ -12,6 +12,8 @@ var _horn: AudioStreamPlayer
 var _bell: AudioStreamPlayer
 var _glass: AudioStreamPlayer
 var _till: AudioStreamPlayer
+var _ratchet: AudioStreamPlayer
+var _spray: AudioStreamPlayer
 var _wind: AudioStreamPlayer
 var _voices := PackedStringArray()
 
@@ -26,6 +28,8 @@ func _ready() -> void:
 	_bell = _voice("bell", false)
 	_glass = _voice("glass", false)
 	_till = _voice("till", false)
+	_ratchet = _voice("ratchet", false)
+	_spray = _voice("spray", false)
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = -10.
 	add_child(_music)
@@ -89,6 +93,19 @@ func _voice(kind: String, looped: bool) -> AudioStreamPlayer:
 				var local := t if t < .074 else t - .074
 				var pitch := 988. if t < .074 else 1319.
 				wave = (.45*sin(TAU*pitch*local) + .17*sin(TAU*pitch*2.7*local)) * exp(-21.*local)
+			"ratchet":
+				# A pair of quick strokes, with a ringing socket on the last tooth.
+				var stamp := fmod(t, .32)
+				var tooth := fmod(stamp, .026)
+				if t < .64 and stamp < .21:
+					wave = (.43*noise + .26*sin(12440.*tooth)) * exp(-260.*tooth)
+				if stamp >= .21:
+					var hit := stamp-.21
+					wave = (.54*sin(2590.*hit) + .26*sin(6875.*hit) + filtered) * exp(-49.*hit)
+			"spray":
+				var pass_time := fmod(t, .5)
+				var pressure := smoothstep(.0, .045, pass_time) * (1. - smoothstep(.24, .44, pass_time))
+				wave = (noise - filtered) * pressure * (.27 + .1*sin(15.*t))
 			"horn":
 				var low := TAU * 394. * t
 				var high := TAU * 493. * t
@@ -149,6 +166,14 @@ func purchase() -> void:
 	if _till:
 		_till.volume_db = -17.
 		_till.play()
+
+func service(item: String, fitting: bool) -> void:
+	if not _ratchet:
+		return
+	var effect := _spray if item == "lagoon" else _ratchet
+	effect.volume_db = -16.
+	effect.pitch_scale = (1.14 if item == "grip" else 1.) * (1. if fitting else .85)
+	effect.play()
 
 func speak(reply: String) -> void:
 	if not _voices.is_empty():

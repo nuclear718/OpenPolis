@@ -5,6 +5,8 @@ extends Node3D
 const Kit := preload("res://game/world/district_kit.gd")
 const Goods := preload("res://game/world/shop_goods.gd")
 const Venues := preload("res://game/world/shop_venues.gd")
+const Garage := preload("res://game/world/garage_room.gd")
+const Equipment := preload("res://game/world/garage_equipment.gd")
 const CREAM := Color("fff1ce")
 const INK := Color("1d3442")
 const OAK := Color("b77040")
@@ -37,8 +39,12 @@ func setup(profile: Dictionary, accent: Color, kit: Kit = null) -> void:
 	door_half = 2.45 if _kind == "garage" else .8
 	_g = Kit.new(self, kit)
 	_g.begin("Fixtures")
-	_room()
-	_counter()
+	if _kind == "garage":
+		Garage.fixtures(_g)
+		Equipment.fixtures(_g)
+	else:
+		_room()
+		_counter()
 	_g.finish()
 
 	# Group each removable part into batches once. Hits only switch visibility
@@ -118,10 +124,7 @@ func set_damage(stage: int) -> void:
 func _room() -> void:
 	# Porcelain floor, inset brass guide and slatted service wall.
 	var ceiling := CREAM
-	if _kind == "garage":
-		Venues.garage(_g, _paint)
-		ceiling = Venues.DARK
-	elif _kind == "bar":
+	if _kind == "bar":
 		Venues.bar(_g)
 		ceiling = Venues.PLUM
 	_g.box(Vector3(0, .004, -6), Vector3(14, .012, 12), INK)
@@ -130,8 +133,6 @@ func _room() -> void:
 			var tint := CREAM.darkened(.16 + .055 * ((i + j) % 2))
 			if _kind == "workshop":
 				tint = tint.darkened(.30)
-			elif _kind == "garage":
-				tint = INK.lightened(.20)
 			elif _kind == "bar":
 				tint = Venues.PLUM.lightened(.075) if (i+j)%2 else Venues.DARK
 			_g.stamp("detail", Vector3(i - 6.5, .011, -j - .5), Vector3(.991, .008, .991), tint)
@@ -145,7 +146,7 @@ func _room() -> void:
 	for side: float in [-1., 1.]:
 		_g.box(Vector3(6.96*side, 2.1, -6), Vector3(.08, 4.2, 12), ceiling)
 		_g.box(Vector3(6.88*side, 1.6, 0), Vector3(.24, 3.2, .38), INK)
-		if _kind not in ["garage", "bar"]:
+		if _kind != "bar":
 			_g.stamp("detail", Vector3(.83*side, .018, -4.52), Vector3(.055, .005, 9.04), BRASS)
 		_service_wall(side)
 		# Low cabinets remain solid even when the display stock is scattered.
@@ -184,7 +185,7 @@ func _service_wall(side: float) -> void:
 func _counter() -> void:
 	var center := Vector3(0, .5, -9.8)
 	_g.solid(center, Vector3(7.6, 1., 1.1), INK)
-	if _kind in ["garage", "workshop"]:
+	if _kind == "workshop":
 		for i in 12:
 			var panel := center + Vector3((i-5.5)*.623, .04, .565)
 			_g.stamp("aluminum", panel, Vector3(.604, .84, .06), INK)
@@ -304,9 +305,12 @@ func _lamps(z: float) -> void:
 
 
 func _lighting() -> void:
-	var special := _kind in ["garage", "bar"]
+	if _kind == "garage":
+		Garage.lighting(_g)
+		return
+	var special := _kind == "bar"
 	if special:
-		Venues.lights(_g, _kind == "garage")
+		Venues.lights(_g)
 	for z: float in [-2., -5.6, -8.7]:
 		if not special:
 			_lamps(z)
@@ -315,12 +319,10 @@ func _lighting() -> void:
 		lamp.omni_range = 6.8
 		lamp.omni_attenuation = 1.1
 		lamp.light_energy = 2.7
-		lamp.light_color = Color("dce8ff") if _kind in ["workshop", "garage"] else Color("ffdb9a")
+		lamp.light_color = Color("dce8ff") if _kind == "workshop" else Color("ffdb9a")
 		if _kind == "bar":
 			lamp.light_color = Venues.CYAN if z == -5.6 else Venues.PINK
 			lamp.light_energy = 5.
-		elif _kind == "garage":
-			lamp.light_energy = 4.4
 		lamp.distance_fade_enabled = true
 		lamp.distance_fade_begin = 36.
 		lamp.distance_fade_length = 14.
@@ -328,6 +330,9 @@ func _lighting() -> void:
 
 
 func _goods(items: Array) -> void:
+	if _kind == "garage":
+		Equipment.stock(_g)
+		return
 	if _kind == "bar":
 		Venues.back_bar(_g)
 	elif Goods.SHELVES.has(_kind):
@@ -340,7 +345,7 @@ func _goods(items: Array) -> void:
 				_g.box(Vector3(6.72*side, 1.88, z+end*1.29), Vector3(.12, 1.74, .12), INK)
 			for tier in 2:
 				var y := 1.03+tier*.91
-				var surface := Venues.DARK if _kind in ["garage", "bar"] else OAK
+				var surface := Venues.DARK if _kind == "bar" else OAK
 				_g.box(Vector3(6.24*side, y+.84, z), Vector3(1.16, .07, 2.7), surface)
 				for j in 3:
 					_product(Vector3(6.25*side, y, z+(j-1)*.86), (i+j+tier)%3, side)
@@ -381,7 +386,7 @@ func _sample(p: Vector3, item: String) -> void:
 				_g.stamp("pole", p+Vector3.UP*.42, Vector3(width, .11, width), color)
 				height += .09
 			_g.stamp("pole", p+Vector3.UP*(height+.023), Vector3(width+.018, .06, width+.018), BRASS)
-		"turbo", "grip", "lagoon", "fizz", "lime":
+		"fizz", "lime":
 			Venues.sample(_g, item, p)
 		_:
 			Goods.sample(_g, item, p)
@@ -421,11 +426,6 @@ func _product(p: Vector3, variant: int, side: float) -> void:
 				var spoke := axis * Basis(Vector3.BACK, TAU*i/(5+variant))
 				_g.stamp("aluminum", center+spoke.y*.107+axis.z*.159, Vector3(.053, .21, .025), CREAM, spoke)
 			_g.stamp("pole", center, Vector3(.13, .37, .13), color, axis*FACE)
-		"garage":
-			var previous := _g.frame
-			_g.frame = previous * Transform3D(Basis(Vector3.UP, -side*PI*.5), p)
-			Venues.sample(_g, "grip" if variant != 1 else "turbo", Vector3.ZERO)
-			_g.frame = previous
 		"bar":
 			for i in 3:
 				Venues.bottle(_g, p+Vector3(.24*(i-1), 0, .21*(i-1)), variant+i)
@@ -483,6 +483,9 @@ func _damage_layers() -> void:
 
 	_spill = _batch("ScatteredStock")
 	for side: float in [-1., 1.]:
+		if _kind == "garage":
+			Garage.scattered(_g, side, rng)
+			continue
 		for j in 6:
 			var pos := Vector3(side*rng.randf_range(2.35, 4.51), .15, -1.6-j*1.48)
 			var turn := Basis(Vector3.UP, rng.randf_range(-.88, .88))
@@ -495,7 +498,7 @@ func _damage_layers() -> void:
 			match _kind:
 				"market":
 					_g.stamp("bush", pos-Vector3.UP*.059, Vector3(.28, .3, .28), tone)
-				"workshop", "garage":
+				"workshop":
 					_g.stamp("pole", pos, Vector3(.71, .26, .71), INK, axis)
 					_g.stamp("pole", pos, Vector3(.44, .29, .44), tone, axis)
 				_:

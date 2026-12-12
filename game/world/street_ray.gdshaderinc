@@ -1,3 +1,5 @@
+#include "res://game/world/garage_ray.gdshaderinc"
+
 // One reflected ray against nearby axis-aligned buildings, in world space.
 // A miss leaves the HDR environment intact. The hit material approximates
 // window bays, soffits and the shop fascia at their original storey heights.
@@ -7,7 +9,7 @@ uniform vec3 corner_max[12];
 uniform vec4 fascia[12];
 uniform vec3 sun_direction;
 
-vec4 street_ray(vec3 origin, vec3 ray, float blur) {
+vec4 exterior_ray(vec3 origin, vec3 ray, float blur) {
 	vec3 inv = mix(vec3(-1.), vec3(1.), step(vec3(0.), ray)) / max(abs(ray), vec3(.00001));
 	float depth = 72.;
 	int hit = -1;
@@ -43,4 +45,20 @@ vec4 street_ray(vec3 origin, vec3 ray, float blur) {
 	}
 	float fade = (1. - smoothstep(40.,72.,depth)) * (1. - smoothstep(.23,.46,blur));
 	return vec4(tint, fade);
+}
+
+vec4 street_ray(vec3 origin, vec3 ray, float blur) {
+	if (interior_weight <= 0.) {
+		return exterior_ray(origin, ray, blur);
+	}
+	vec4 inside = garage_ray(origin, ray, blur);
+	if (interior_weight >= 1.) {
+		return inside;
+	}
+	// Sample both environments only while crossing the doorstep. Interpolate
+	// premultiplied colour so a sky miss never darkens the opposite hit.
+	vec4 outside = exterior_ray(origin, ray, blur);
+	float a = outside.a * (1. - interior_weight);
+	float b = inside.a * interior_weight;
+	return vec4((outside.rgb * a + inside.rgb * b) / max(.0001, a + b), a + b);
 }

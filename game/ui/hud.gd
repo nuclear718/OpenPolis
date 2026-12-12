@@ -6,6 +6,8 @@ signal change_graphics
 signal submitted(id: String, text: String)
 signal trade_requested(item_id: String, buying: bool)
 signal music_requested
+signal garage_command(action: String, index: int)
+signal garage_orbit(delta: Vector2, steps: float)
 
 const Language := preload("res://game/core/language.gd")
 const DISPLAY := preload("res://assets/fonts/BarlowCondensed-BoldItalic.ttf")
@@ -30,6 +32,7 @@ var help := false
 var paused := false
 var trading := false
 var _selection := 0
+var _garage := preload("res://game/ui/garage_panel.gd").new()
 var chat := LineEdit.new()
 var _talk_to := ""
 var _line := ""
@@ -38,6 +41,7 @@ var _tone := SEA
 
 func setup(district: Dictionary, locale: Language) -> void:
 	language = locale
+	_garage.setup(self)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	axes = district.axes
 	ramp = Vector2(district.ramp.x, district.ramp.z)
@@ -86,9 +90,10 @@ func end_chat() -> void:
 
 func set_trading(value: bool) -> void:
 	trading = value
+	visible = true
 	if value:
-		visible = true
 		_selection = 0
+		_garage.reset()
 	queue_redraw()
 
 func notify(line: String, tone := SEA, duration := 3.3) -> void:
@@ -130,7 +135,10 @@ func _draw() -> void:
 	if state.is_empty() or chat.visible:
 		return
 	if trading and not state.shop.is_empty():
-		_trade_panel(state.shop)
+		if state.shop.has("garage"):
+			_garage.draw(state.shop)
+		else:
+			_trade_panel(state.shop)
 		_language_button()
 		return
 	var w := size.x
@@ -275,24 +283,21 @@ func _trade_panel(shop: Dictionary) -> void:
 	var o := _trade_origin()
 	var end := _close_rect()
 	var mouse := get_local_mouse_position()
-	var garage: bool = shop.id == "garage"
 	draw_rect(Rect2(Vector2.ZERO, size), Color("06132255"))
 	_panel(o.x,o.y,TRADE_WIDTH, end.end.y-o.y+23, Color("09212bf8"), 20)
 	_shop_title(o+Vector2(30,25),shop)
 	_panel(o.x+452,o.y+23,134,50, Color("183646"))
 	_center(o+Vector2(519,58), "$ %04d" % state.money, 30, GOLD, DISPLAY)
 	draw_line(o+Vector2(30,91), o+Vector2(586,91), Color("335362"))
-	_text(o+Vector2(32,123), language.line("shop.parts" if garage else "shop.goods"), 16, FAINT)
+	_text(o+Vector2(32,123), language.line("shop.goods"), 16, FAINT)
 	_center(o+Vector2(255,123), language.line("shop.stock"), 16, FAINT)
-	_center(o+Vector2(330,123), language.line("shop.fitted" if garage else "shop.bag"), 16, FAINT)
+	_center(o+Vector2(330,123), language.line("shop.bag"), 16, FAINT)
 	for buying in [true,false]:
 		var key := "A" if buying else "D"
 		var x := _price_rect(_trade_row(0),buying).get_center().x
 		_panel(x-40,o.y+104,25,25, SEA if buying else GOLD,5)
 		_center(Vector2(x-28,o.y+123), key,16,NAVY)
 		var label := "shop.buy" if buying else "shop.sell"
-		if garage:
-			label = "shop.install" if buying else "shop.remove"
 		_center(Vector2(x+15,o.y+123),language.line(label),16)
 	for i in shop.items.size():
 		var item: Dictionary = shop.items[i]
@@ -304,13 +309,7 @@ func _trade_panel(shop: Dictionary) -> void:
 			_panel(row.position.x,row.position.y+8,4,row.size.y-16, SEA,2)
 		_text(Vector2(o.x+32,y),item.name,19, SEA if active else SNOW, _font, 184)
 		_center(Vector2(o.x+255,y),"%d" % item.stock,19, SNOW if item.stock else FAINT)
-		if garage:
-			var fitted := Vector2(o.x+330,y-7)
-			draw_circle(fitted, 8., SEA if item.owned else FAINT, false, 2., true)
-			if item.owned:
-				draw_circle(fitted, 4.5, SEA, true, -1, true)
-		else:
-			_center(Vector2(o.x+330,y),"%d" % item.owned,19, SEA if item.owned else FAINT)
+		_center(Vector2(o.x+330,y),"%d" % item.owned,19, SEA if item.owned else FAINT)
 		for buying in [true,false]:
 			var button := _price_rect(row,buying)
 			var price: int = item.buy if buying else item.sell
@@ -324,11 +323,7 @@ func _trade_panel(shop: Dictionary) -> void:
 			_center(button.get_center()+Vector2(0,8),"$ %d" % price,23,ink if ready else FAINT,DISPLAY)
 	var selected: String = shop.items[_selection].id
 	var note: String = shop.feedback if shop.feedback_item == selected else ""
-	if garage:
-		if not note.is_empty():
-			_text(o+Vector2(265,66), note, 16, GOLD)
-		note = language.line("shop." + selected)
-	elif note.is_empty() and selected == "vinyl":
+	if note.is_empty() and selected == "vinyl":
 		note = language.line("shop.vinyl")
 	elif note.is_empty():
 		var starter: bool = state.money == 0 and shop.items.any(func(item: Dictionary): return item.owned > 0)
@@ -557,7 +552,10 @@ func _input(event: InputEvent) -> void:
 	elif trading:
 		# The simulation handles F / Esc, including a shop closing due to damage.
 		if not event.is_action_pressed("pause") and not event.is_action_pressed("talk"):
-			_trade_input(event, clicked)
+			if state.shop.has("garage"):
+				_garage.input(event, clicked)
+			else:
+				_trade_input(event, clicked)
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("graphics"):
 		get_viewport().set_input_as_handled()

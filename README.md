@@ -92,6 +92,7 @@ To try a language for one session, run `python3 tools/run.py -- --language=ja`. 
 | Mouse wheel | Zoom while stopped in the car |
 | F / Enter / Esc | Talk to a nearby resident / send / cancel |
 | F inside a shop | Open or close the trading menu. At Apex Tuning you can stay in the parked car. |
+| V / T at Apex Tuning | Inspect the garage / talk to Kai |
 | J inside Dusk Bar | Play Harbor Lights, switch to Boardwalk, then stop |
 | W / S, A / D in the menu | Select an item, buy / sell one. Click a price to trade or press Esc to leave. |
 | Q / G | Ask for a delivery / invite or dismiss a passenger |
@@ -121,7 +122,11 @@ Press **Tab** to find ten shop entrances around Sunport. Stop, press **E** and w
 
 **Try your first sale.** You start with one item to sell at each of the nine retail shops. Sell the mug at Coral Cafe for $14, buy a cold brew for $12 and take it to Harbor Works. Sell it there for $18 to finish with $20. Edit the [shop catalogue](data/shops.json) to tune the prices or stock.
 
-**Tune your Sol 07.** Find the teal wheel on the map. Drive between the glass panels at Apex Tuning, stop on the marked tracks and press **F**. Use **W / S** to select, **A** to fit and **D** to remove and sell. The $50 turbo adds 25% acceleration. The $35 tires add 20% grip in normal driving. The $20 lagoon paint keeps the ivory stripes. Your first $120 coffee delivery covers all three.
+**Tune your Sol 07.** Find the teal wheel on the map. Drive between the glass panels at Apex Tuning, stop between the lift posts and press **F**. Use **W / S** to select, **A** to fit and **D** to remove and sell. The $50 turbo adds 25% acceleration. The $35 tires add 20% grip in normal driving. The $20 lagoon paint keeps the ivory stripes. Your first $120 coffee delivery covers all three.
+
+**Meet Kai at the counter.** Press **T** to ask the owner what to fit next, how to handle the harbor bends, or how he got started. Click a question or use **W / S** and **Enter**. Kai checks your budget and fitted parts before quoting a price. Press **T** again to return to the parts list.
+
+**Look around the garage.** Walk in or park inside and press **V**. Press it again to cycle views, click a camera tab or use the number row. **1–3** show the front, rear and wheel of a car parked inside. **4–7** show the lift bay, tire rack, workbench and counter. Drag with the right mouse button to change the angle and scroll to zoom. **F2** hides the interface and centers the shot. **F** or **Esc** restores the regular camera.
 
 **Take a record to Dusk Bar.** Buy Harbor vinyl at Pier Records for $16. Look for the pink glass on the map and sell the record there for $24. Press **J** to play either of two original tracks, including while trading. The jukebox goes quiet when you leave.
 

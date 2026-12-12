@@ -16,6 +16,7 @@ var crowd := preload("res://game/world/crowd.gd").new()
 var district := preload("res://game/world/district.gd").new()
 var camera := preload("res://game/core/chase_camera.gd").new()
 var conversation := preload("res://game/core/conversation_camera.gd").new()
+var garage := preload("res://game/core/garage.gd").new()
 var director := preload("res://game/ai/director.gd").new()
 var deliveries := preload("res://game/core/deliveries.gd").new()
 var trade := preload("res://game/core/trade.gd").new()
@@ -92,6 +93,9 @@ func _ready() -> void:
 	deliveries.completed.connect(_complete)
 	add_child(camera)
 	add_child(conversation)
+	for store in district.shops:
+		if store.profile.id == "garage":
+			garage.setup(store, car)
 	add_child(sound)
 	get_tree().auto_accept_quit = false
 	var overlay := CanvasLayer.new()
@@ -107,6 +111,11 @@ func _ready() -> void:
 	)
 	hud.change_language.connect(_cycle_language)
 	hud.trade_requested.connect(_exchange)
+	hud.garage_command.connect(_garage_command)
+	hud.garage_orbit.connect(func(delta: Vector2, steps: float):
+		if hud.trading and _trade_store == garage.store:
+			garage.lens.adjust(delta, steps)
+	)
 	hud.music_requested.connect(_cycle_track)
 	hud.change_graphics.connect(_toggle_graphics)
 	hud.submitted.connect(func(id: String, line: String): _ask(people[id], "chat", line))
@@ -177,7 +186,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("hide_ui") and not (hud.help or hud.show_map):
 		hud.visible = not hud.visible
 	elif not hud.help and not hud.show_map:
-		for action in ["enter","recover","job","ride","talk","horn","jukebox"]:
+		for action in ["enter","recover","job","ride","talk","horn","jukebox","inspect","mechanic"]:
 			if event.is_action_pressed(action):
 				_pending.append(action)
 
@@ -218,10 +227,12 @@ func _physics_process(dt: float) -> void:
 		_heading = atan2(facing.x, facing.z)
 	camera.follow(at, _heading, speed, driving, not blocked and Input.is_action_pressed("look_back"), dt)
 	conversation.frame(people.get(hud.speaker()), daylight.high_quality, camera)
-	if hud.trading and _trade_store.profile.id == "garage" and _trade_store.contains(car.position):
-		camera.preview_tuning(_trade_store, car.position)
+	var in_bay := hud.trading and _trade_store == garage.store
+	if garage.store:
+		var eye := at + Vector3.UP*.58 if driving else player.eye_line()
+		garage.advance(dt, eye, in_bay, hud.visible, daylight.high_quality, camera)
 	if not driving:
-		player.set_close_view(camera.global_position.distance_to(at+Vector3.UP*1.4) < .72)
+		player.set_close_view(in_bay or camera.global_position.distance_to(at+Vector3.UP*1.4) < .72)
 	sound.update(speed, command.throttle, car.slip_amount(), driving, dt)
 	hud.present(snapshot(), dt)
 
@@ -246,6 +257,8 @@ func perform(action: String) -> void:
 	if action == "jukebox":
 		_cycle_track()
 		return
+	if action in ["mechanic", "inspect"] and (not garage.store or not garage.store.contains(focus())):
+		return
 	if action == "horn":
 		if driving:
 			traffic.sound_horn(car)
@@ -262,13 +275,17 @@ func perform(action: String) -> void:
 	if action == "ride" and companion:
 		_leave()
 		return
-	if action == "talk":
+	if action in ["talk", "inspect", "mechanic"]:
 		for store in district.shops:
 			if (not driving or store.profile.id == "garage") and store.contains(focus()):
 				_trade_store = store
 				_trade_result = ""
 				if _can_trade():
+					if store == garage.store:
+						garage.begin(action)
 					hud.set_trading(true)
+					if action == "mechanic":
+						sound.speak(_shop_snapshot(focus()).garage.reply)
 				elif store.stage == Store.CLOSED:
 					hud.notify(language.line("shop.stage5"), Dashboard.RED)
 				return
@@ -469,8 +486,20 @@ func _can_trade() -> bool:
 	return not driving or (_trade_store.profile.id == "garage" and car.speed_kph() <= STOPPED and not car.is_overturned())
 
 
+func _garage_command(action: String, index: int) -> void:
+	if not hud.trading or _trade_store != garage.store or not _can_trade():
+		return
+	garage.command(action, index)
+	var state := snapshot()
+	if garage.consulting():
+		sound.speak(state.shop.garage.reply)
+	hud.present(state, 0.)
+
+
 func _exchange(item: String, buying: bool) -> void:
 	if not hud.trading or not _can_trade():
+		return
+	if _trade_store == garage.store and (not hud.visible or garage.consulting()):
 		return
 	_trade_item = item
 	_trade_result = trade.exchange(_trade_store.profile.id, item, buying)
@@ -478,7 +507,9 @@ func _exchange(item: String, buying: bool) -> void:
 		if _trade_store.profile.id == "garage":
 			car.set_upgrade(item, buying)
 			_trade_result = "installed" if buying else "removed"
-		sound.purchase()
+			sound.service(item, buying)
+		else:
+			sound.purchase()
 	elif _trade_store.profile.id == "garage":
 		if _trade_result == "empty":
 			_trade_result = "already"
@@ -508,9 +539,12 @@ func _shop_snapshot(at: Vector3) -> Dictionary:
 				row.name = language.localize(row.name)
 			if not _trade_result.is_empty():
 				feedback = language.line("shop." + _trade_result)
-		return {"id":store.profile.id, "name":language.localize(store.profile.name), "inside":inside, "track":_track,
+		var details := {"id":store.profile.id, "name":language.localize(store.profile.name), "inside":inside, "track":_track,
 			"stage":store.stage, "open":store.stage < Store.CLOSED, "items":rows,
 			"feedback":feedback, "feedback_item":_trade_item}
+		if store == garage.store and hud.trading and _trade_store == store:
+			details.garage = garage.snapshot(rows, deliveries.balance, language)
+		return details
 	return {}
 
 
@@ -527,6 +561,9 @@ func _hints(person: Person, shop: Dictionary) -> Array:
 			hints.append(["F",language.line("shop.tune" if shop.id == "garage" else "shop.trade")])
 			if shop.id == "bar":
 				hints.append(["J",language.line("shop.jukebox%d" % _track)])
+			elif shop.id == "garage":
+				hints.append(["V",language.line("garage.camera")])
+				hints.append(["T",language.line("garage.talk")])
 		else:
 			hints.append(["R",language.line("hint.return")])
 		return hints
@@ -550,6 +587,11 @@ func snapshot() -> Dictionary:
 	var shop := _shop_snapshot(focus())
 	var dots := []
 	var markers := []
+	if not hud.trading and shop.get("id") == "garage" and shop.inside and shop.open:
+		var pos := garage.owner.face_position() + Vector3.UP * .34
+		if not camera.is_position_behind(pos) and pos.distance_to(focus()) < 9.:
+			markers.append({"screen":camera.unproject_position(pos), "job":false,
+				"label":language.line("garage.name"), "color":Dashboard.SEA})
 	for person: Person in people.values():
 		if not person.visible:
 			continue

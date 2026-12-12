@@ -6,7 +6,6 @@ const Kit := preload("res://game/world/district_kit.gd")
 const FACE := Basis(Vector3.RIGHT, PI/2.)
 const DARK := Color("101325")
 const STEEL := Color("a7baca")
-const RUBBER := Color("181d25")
 const GOLD := Color("f4b850")
 const CYAN := Color("25e9ee")
 const PINK := Color("ff2782")
@@ -33,42 +32,6 @@ static func emblem(g: Kit, garage: bool) -> void:
 		g.box(Vector3(0, -.22, .124), Vector3(.048, .296, .04), CYAN)
 		g.box(Vector3(0, -.366, .124), Vector3(.4, .05, .04), CYAN)
 		g.stamp("pole", Vector3(.31, .266, .16), Vector3(.213, .047, .213), LIME, FACE)
-
-
-static func garage(g: Kit, accent: Color) -> void:
-	# Flush tracks and approach arrows guide the wheels into the marked bay.
-	for s: float in [-1., 1.]:
-		g.stamp("aluminum", Vector3(.9*s, .02, -4.16), Vector3(.66, .009, 7.65), RUBBER)
-		g.stamp("detail", Vector3(1.34*s, .02, -4.16), Vector3(.085, .01, 7.95), GOLD)
-		for i in 26:
-			g.stamp("detail", Vector3(.9*s, .026, -.47-.292*i), Vector3(.58, .005, .046), STEEL.darkened(.44))
-		for i in 3:
-			g.stamp("detail", Vector3(.232*s, .027, -.44-.72*i), Vector3(.114, .009, .68), GOLD, Basis(Vector3.UP, s*.81))
-		# Twin posts, hydraulic runners, service arms and consoles. Clear to ±3 m.
-		var base := Vector3(s*3.53, 0., -4.85)
-		g.solid(base+Vector3.UP*1.78, Vector3(.53, 3.56, .67), accent)
-		g.box(base+Vector3.UP*.138, Vector3(.83, .276, .96), DARK)
-		for i in 2:
-			g.stamp("aluminum", base+Vector3(s*(i-.5)*.31, 1.92, .35), Vector3(.081, 3.19, .076), STEEL)
-		for i in 6:
-			g.box(base+Vector3(0, 1.88+i*.23, .36), Vector3(.236, .086, .056), GOLD, Basis(Vector3.BACK, s*.56))
-		g.box(base+Vector3(0, 1.2, .44), Vector3(.46, .61, .28), DARK)
-		for i in 3:
-			g.stamp("pole", base+Vector3(0, 1.016+i*.19, .6), Vector3(.117, .062, .117), [PINK, GOLD, CYAN][i], FACE)
-		g.box(base+Vector3.UP*.33, Vector3(.49, .15, 3.43), GOLD)
-		for d: float in [-1., 1.]:
-			g.stamp("pole", base+Vector3(0, .445, 1.55*d), Vector3(.32, .095, .32), DARK)
-		# Peg board with wrenches and an impact socket set.
-		g.box(Vector3(s*3.91, 2.43, -11.72), Vector3(4.26, 2.26, .16), DARK)
-		for i in 9:
-			var at := Vector3(s*(2.22+.411*i), 3.09, -11.56)
-			var length := .52+i*.057
-			g.stamp("aluminum", at-Vector3.UP*length*.5, Vector3(.088, length, .068), STEEL)
-			g.stamp("pole", at, Vector3(.244, .088, .244), STEEL, FACE)
-			g.stamp("pole", at, Vector3(.132, .102, .132), DARK, FACE)
-			g.stamp("pole", at-Vector3.UP*length, Vector3(.131, .095, .131), GOLD, FACE)
-	g.box(Vector3(0, 3.59, -4.85), Vector3(7.59, .3, .64), accent)
-	g.stamp("detail", Vector3(0, .027, -8.), Vector3(2.76, .009, .128), GOLD)
 
 
 static func bar(g: Kit) -> void:
@@ -121,26 +84,16 @@ static func music(g: Kit) -> void:
 			g.stamp("neon", Vector3((.73+j*.21)*s, .175+h*.5, -9.13), Vector3(.11, h, .02), PINK if j%3 else CYAN)
 
 
-static func lights(g: Kit, garage_bay: bool) -> void:
-	if garage_bay:
+static func lights(g: Kit) -> void:
+	for s: float in [-1., 1.]:
+		g.stamp("neon", Vector3(2.1*s, .865, -9.14), Vector3(3.13, .044, .043), PINK)
+		g.stamp("neon", Vector3(5.52*s, 2.97, -6.), Vector3(.056, .073, 9.55), CYAN)
+	for i in 5:
+		var z := -2.-1.85*i
+		g.stamp("neon", Vector3(0, 3.72, z), Vector3(11.23, .04, .046), PINK if i%2 else CYAN)
 		for s: float in [-1., 1.]:
-			g.stamp("neon", Vector3(3.525*s, 3.18, -4.49), Vector3(.46, .096, .119), CYAN)
-			g.stamp("neon", Vector3(4.03*s, 3.45, -11.6), Vector3(4.03, .074, .066), CYAN)
-			g.stamp("neon", Vector3(2.55*s, .026, -4.21), Vector3(.062, .009, 7.15), CYAN)
-		for z: float in [-1.8, -4.85, -8.1]:
-			for i in 6:
-				var step := Basis(Vector3.UP, i*TAU/6.)
-				g.stamp("neon", Vector3(0, 3.36, z)+step.z*1.26, Vector3(1.49, .067, .102), CYAN if i%3 else Color.WHITE, step)
-	else:
-		for s: float in [-1., 1.]:
-			g.stamp("neon", Vector3(2.1*s, .865, -9.14), Vector3(3.13, .044, .043), PINK)
-			g.stamp("neon", Vector3(5.52*s, 2.97, -6.), Vector3(.056, .073, 9.55), CYAN)
-		for i in 5:
-			var z := -2.-1.85*i
-			g.stamp("neon", Vector3(0, 3.72, z), Vector3(11.23, .04, .046), PINK if i%2 else CYAN)
-			for s: float in [-1., 1.]:
-				g.stamp("pole", Vector3(3.45*s, 3.46, z), Vector3(.026, 1.24, .026), GOLD)
-				g.stamp("bush", Vector3(3.45*s, 2.85, z), Vector3(.51, .53, .51), PINK if i%2 else CYAN)
+			g.stamp("pole", Vector3(3.45*s, 3.46, z), Vector3(.026, 1.24, .026), GOLD)
+			g.stamp("bush", Vector3(3.45*s, 2.85, z), Vector3(.51, .53, .51), PINK if i%2 else CYAN)
 
 
 static func bottle(g: Kit, p: Vector3, i: int) -> void:
@@ -164,23 +117,3 @@ static func sample(g: Kit, item: String, p: Vector3) -> void:
 			for i in 5:
 				g.stamp("bush", p+Vector3.UP*.19+Vector3.BACK.rotated(Vector3.UP, i*TAU/5.)*.167, Vector3(.197, .19, .21), LIME)
 			g.stamp("bush", p+Vector3.UP*.306, Vector3(.23, .21, .19), LIME)
-		"lagoon":
-			g.stamp("pole", p+Vector3.UP*.229, Vector3(.42, .46, .42), STEEL)
-			g.stamp("pole", p+Vector3.UP*.227, Vector3(.428, .399, .428), Color("118c88"))
-			g.stamp("pole", p+Vector3.UP*.23, Vector3(.436, .053, .436), Color.WHITE)
-		"turbo":
-			var hub := p+Vector3.UP*.227
-			g.stamp("pole", hub, Vector3(.45, .28, .45), STEEL, FACE)
-			g.stamp("pole", hub, Vector3(.32, .304, .32), DARK, FACE)
-			g.stamp("pole", hub+Vector3(.177, .15, 0), Vector3(.147, .273, .147), STEEL, Basis(Vector3.BACK, PI*.5))
-			for i in 8:
-				var turn := Basis(Vector3.BACK, i*TAU/8.)
-				g.box(hub+turn.y*.072+Vector3.BACK*.158, Vector3(.023, .156, .023), STEEL, turn*Basis(Vector3.BACK, .47))
-		"grip":
-			var center := p+Vector3.UP*.274
-			g.stamp("pole", center, Vector3(.546, .216, .546), RUBBER, FACE)
-			g.stamp("pole", center, Vector3(.346, .225, .346), STEEL, FACE)
-			g.stamp("pole", center, Vector3(.29, .231, .29), DARK, FACE)
-			for i in 26:
-				var turn := Basis(Vector3.BACK, i*TAU/26.)
-				g.box(center+turn.y*.265, Vector3(.047, .027, .205), RUBBER, turn*Basis(Vector3.UP, .24))
