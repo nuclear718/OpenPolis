@@ -1,56 +1,69 @@
-# 日光港的 NPC
+# Talking to Sunport residents
 
-遊戲預設離線執行，不需安裝模型或申請金鑰。靠近珊瑚咖啡的阿芸，按 **Q** 接「燈塔早班」，或按 **G** 邀她搭車。按 **F** 輸入「有工作嗎？」或「跟我上車」也能觸發同一組動作。
+OpenPolis starts offline. You can take every delivery and invite passengers without a model, account or API key. At the starting point, press **F** to talk to Yun at Coral Cafe. Press **L** outside the chat box to switch between English, Traditional Chinese and Japanese.
 
-| 事件 | 離線決策 | 連線時可選的工具 |
-| --- | --- | --- |
-| `chat` | 依中英文關鍵字選擇動作，其餘回覆角色的招呼語 | `say`、`follow`、`offer_quest`、`flee`、`report` |
-| `ask_job` | 提供該角色的委託 | `offer_quest` |
-| `ask_ride` | 跟隨玩家搭車 | `follow` |
-| `danger` | 立即逃離 | 本機處理 |
-| `witness` | 在遊戲內報警 | 本機處理 |
+The offline dialogue system recognizes keywords in all three languages. You can ask in one language and get the reply in another. Try these lines in chat.
 
-要聽到角色說話，可用 `OPENPOLIS_TTS=1 godot --path .` 啟動。這項功能與模型連線分開運作。[音效模組](../game/core/sound.gd) 使用系統提供的中文語音。裝置缺少相容語音時，對白仍會顯示在畫面上。
+| Action | English | Traditional Chinese | Japanese |
+| --- | --- | --- | --- |
+| Ask for work | Any work? | 有工作嗎？ | 仕事ある？ |
+| Invite a passenger | Want a ride? | 跟我上車吧！ | 車に乗って！ |
+| Warn someone | Run away! | 快逃！ | 逃げて！ |
+| Report an incident | Call the police! | 請報警！ | 警察を呼んで！ |
 
-## 用 Ollama 在自己的電腦試跑
+Other messages trigger that resident's greeting. Press **Q** to ask for a delivery directly or **G** to invite a passenger. Reporting an incident only affects the game's alert level.
 
-先安裝 [Ollama](https://ollama.com/download)，啟動桌面程式，或在另一個終端機執行 `ollama serve`。範例使用支援工具呼叫的 [Qwen 2.5 7B](https://ollama.com/library/qwen2.5:7b) 和 Ollama 的 [OpenAI 相容端點](https://docs.ollama.com/api/openai-compatibility)。
+## Optional speech
 
-在專案根目錄執行以下指令。若 Godot 未加入 PATH，請把 `godot` 換成執行檔的完整路徑。macOS 通常是 `/Applications/Godot.app/Contents/MacOS/Godot`。
+Run `OPENPOLIS_TTS=1 python3 tools/run.py` in a POSIX shell to enable [system speech](../game/core/sound.gd). Speech works independently of the model connection. If your system has no suitable voice for the selected language, you can still read the subtitles.
+
+## Try a local model
+
+Install [Ollama](https://ollama.com/download) and start its desktop app or run `ollama serve` in another terminal. This example uses [Qwen 2.5 7B](https://ollama.com/library/qwen2.5:7b) and the [OpenAI-compatible endpoint](https://docs.ollama.com/api/openai-compatibility). The first two commands download and warm up the model.
+
+From the project root, run the following commands in a POSIX shell.
 
 ```sh
 ollama pull qwen2.5:7b
-ollama run qwen2.5:7b '請只回覆「就緒」'
+ollama run qwen2.5:7b 'Reply with just the word ready.'
 export OPENPOLIS_AI_URL=http://127.0.0.1:11434/v1/chat/completions
 export OPENPOLIS_AI_MODEL=qwen2.5:7b
 unset OPENPOLIS_AI_KEY
-godot --path .
+python3 tools/run.py
 ```
 
-先執行一次 `ollama run` 可讓模型預先載入。進入遊戲後按 **F**，問阿芸「今天店裡有什麼咖啡？」。若顯示「AI 備援」，請檢查模型是否仍在載入、網址是否完整，以及模型是否支援工具呼叫。下一次交談會再試。
+Press **F** and ask Yun what coffee she's brewing. If the status changes to **Fallback**, check that the model is loaded, supports tool calls and can respond within eight seconds. The next conversation retries the request.
 
-## 改接遠端服務
+## Connect a remote provider
 
-執行檔只讀取啟動時的環境變數。請從同一個終端機啟動遊戲。專案不會自動讀取 `.env`。
+OpenPolis reads environment variables from its process. Launch the game from the same terminal where you set the variables. The launcher does not read `.env` files.
 
-| 變數 | 用途 |
+| Variable | Value |
 | --- | --- |
-| `OPENPOLIS_AI_URL` | 填入完整的 Chat Completions 網址，例如 `https://gateway.example.com/v1/chat/completions`。外部服務需用 HTTPS。HTTP 僅允許 `127.0.0.1` 或 `localhost`。 |
-| `OPENPOLIS_AI_MODEL` | 服務提供的模型名稱，需支援 `tools`、`tool_choice: required` 與非串流回應。 |
-| `OPENPOLIS_AI_KEY` | 選填。透過環境變數或密鑰管理工具提供，僅放在 HTTP Bearer 標頭。請勿寫入 JSON、場景檔或提交紀錄。 |
+| `OPENPOLIS_AI_URL` | Full Chat Completions URL such as `https://gateway.example.com/v1/chat/completions`. The client requires HTTPS except on `127.0.0.1` or `localhost`. |
+| `OPENPOLIS_AI_MODEL` | Model name. The endpoint must support `tools`, `tool_choice: required` and non-streaming responses. |
+| `OPENPOLIS_AI_KEY` | Optional. The client passes the value in the HTTP Bearer header. Keep it out of JSON files, commits and exported builds. |
 
-啟用後，交談、委託與搭車請求會將模型名稱、角色名稱與人設、委託描述、事件、回覆語言與當次玩家訊息（最多 240 字元）送給你指定的服務。遠端供應商可能依使用量收費或記錄訊息。請勿輸入個資或機密。發佈遊戲時，請讓玩家自行設定服務，不要內嵌共用金鑰。
+When enabled, chat, delivery and ride requests send your selected model name, the resident's localized name and persona, delivery instructions, the event, localized tool descriptions and the current message (up to 240 characters) to that endpoint. The model receives instructions to reply in the selected language. Generated wording and language accuracy depend on the model. A remote service may log messages or charge for usage. Keep private information out of chat.
 
-回到離線模式時，清除三個變數再重新啟動。
+To return to offline mode, clear the settings and restart.
 
 ```sh
 unset OPENPOLIS_AI_URL OPENPOLIS_AI_MODEL OPENPOLIS_AI_KEY
-godot --path .
+python3 tools/run.py
 ```
 
-## 從工具呼叫到遊戲動作
+## How a tool call changes the game
 
-[tool_protocol.gd](../game/ai/tool_protocol.gd) 只接受 `choices[0].message.tool_calls` 中的一次函式呼叫。以下為 `tool_calls` 陣列內的一筆資料。
+| Event | Offline action | Tools a model may choose |
+| --- | --- | --- |
+| `chat` | Match keywords or return a greeting | `say`, `follow`, `offer_quest`, `flee`, `report` |
+| `ask_job` | Offer the resident's delivery | `offer_quest` |
+| `ask_ride` | Follow the player to the car | `follow` |
+| `danger` | Flee immediately | Always handled locally |
+| `witness` | Report an incident | Always handled locally |
+
+[The protocol adapter](../game/ai/tool_protocol.gd) accepts exactly one function call in `choices[0].message.tool_calls`. A valid entry looks like this.
 
 ```json
 {
@@ -58,22 +71,15 @@ godot --path .
   "type": "function",
   "function": {
     "name": "offer_quest",
-    "arguments": "{\"say\":\"這壺還熱著，替我送到燈塔好嗎？\"}"
+    "arguments": "{\"say\":\"Could you take this coffee to the lighthouse while it's hot?\"}"
   }
 }
 ```
 
-- 參數只允許一個非空的 `say` 字串，最多 80 字元。額外欄位、未知動作與同時呼叫多個工具都會觸發離線備援。
-- [director.gd](../game/ai/director.gd) 用 [npcs.json](../data/npcs.json) 的 `quest_id` 查找 [quests.json](../data/quests.json)。模型可以即興說出台詞，目的地、完成條件與獎勵由遊戲資料決定。
-- 預設使用繁體中文。呼叫 `request` 時傳入 `{"locale": "en"}` 可切換 NPC 回覆語言。遊戲介面和任務名稱仍使用繁體中文。
-- 每位 NPC 同時只能有一個待回覆的請求。新事件會取消舊請求，避免逃跑中的角色因延遲的回覆突然改成搭車。
-- 請求逾時 8 秒、回應超過 16 KiB、服務錯誤或格式不符時，使用本機決策。客戶端不跟隨重新導向。
+Only a nonempty `say` string of at most 80 characters is allowed. Extra arguments, unknown actions and multiple tool calls all trigger a local reply in the selected language. [The director](../game/ai/director.gd) resolves the resident's `quest_id` in [npcs.json](../data/npcs.json) against [quests.json](../data/quests.json). The game controls the destination, completion radius and reward.
 
-## 驗證
+The director accepts one pending request per resident. A newer request cancels the previous one so a delayed response cannot override a reaction to danger. The client disables redirects, limits response bodies to 16 KiB and falls back on timeouts, service errors and invalid responses.
 
-在專案根目錄執行測試。測試會先清除該測試程序中的連線設定，僅在 `127.0.0.1` 隨機連接埠運行模擬服務。
+## Tests
 
-```sh
-godot --headless --path . --script tests/decisions.gd
-godot --headless --path . --script tests/content.gd
-```
+Run `python3 tools/check.py` for the full suite. To test this module in an already imported Godot project, run `godot --headless --path . --script tests/decisions.gd`. The test clears provider settings in its own process and uses a mock HTTP service on a random loopback port. It checks offline replies for every resident, localized prompts, tool restrictions, rejected requests and fallback behavior.

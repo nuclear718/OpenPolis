@@ -2,6 +2,7 @@
 extends Node3D
 
 const Kit = preload("res://game/world/district_kit.gd")
+const Language := preload("res://game/core/language.gd")
 const ASPHALT := Color("#55606d")
 const PAINT := Color("#f7efdc")
 const YELLOW := Color("#ffc14a")
@@ -17,12 +18,15 @@ var _rng := RandomNumberGenerator.new()
 var _axes: Array
 var _half_road: float
 var _sidewalk: float
+var _signs: Array[Kit.Signboard] = []
+var _hotel_sign: Dictionary
 
 
 func build(config: Dictionary) -> void:
 	_axes = config.axes
 	_half_road = config.road_width / 2.0
 	_sidewalk = config.sidewalk_width
+	_hotel_sign = config.hotel_sign
 	_g = Kit.new(self)
 	_rng.seed = int(config.seed)
 	var limit := float(_axes.back()) + _half_road + 2.0
@@ -33,7 +37,14 @@ func build(config: Dictionary) -> void:
 		_block(block)
 	_rng.seed = int(config.seed)
 	_harbour(limit)
+	_signs = _g.signs
 	_g = null
+	set_language("en", Language.font_for("en"))
+
+
+func set_language(code: String, font: Font) -> void:
+	for board in _signs:
+		board.localize(code, font)
 
 
 func _roads(limit: float, ramp: Dictionary) -> void:
@@ -228,7 +239,7 @@ func _building(spec: Dictionary, corner: int, width: float, depth: float) -> voi
 		var span := width if face % 2 == 0 else depth
 		var offset := depth if face % 2 == 0 else width
 		_g.frame = site.rotated_local(Vector3.UP, PI / 2 * face).translated_local(Vector3.BACK * offset / 2)
-		var title: String = spec.sign if flagship and face < 2 else ""
+		var title: Dictionary = spec.sign if flagship and face < 2 else {}
 		_shop(span, title, accent, spec.style == "market")
 		if face < 2:
 			for side in [-1, 1]:
@@ -237,8 +248,7 @@ func _building(spec: Dictionary, corner: int, width: float, depth: float) -> voi
 		if flagship and spec.style == "hotel" and face < 2 and floors >= 5:
 			var sign_x := (span * 0.5 - 2.0) * (1 if face == 0 else -1)
 			_g.box(Vector3(sign_x, height - 6, 1.25), Vector3(3, 14, 0.8), accent)
-			for i in 5:
-				_g.signboard("HOTEL"[i], Vector3(sign_x, height - 1 - i * 2.45, 1.7), 2.5)
+			_g.signboard(_hotel_sign, Vector3(sign_x, height - 6, 1.7), Vector2(2.5, 12.8), true)
 
 
 func _planter(p: Vector3, accent: Color) -> void:
@@ -250,7 +260,7 @@ func _planter(p: Vector3, accent: Color) -> void:
 		_g.stamp("bush", bush, Vector3(1.24, 0.89, 1.04), tint)
 
 
-func _shop(span: float, title: String, accent: Color, striped: bool) -> void:
+func _shop(span: float, title: Dictionary, accent: Color, striped: bool) -> void:
 	var panels := roundi(span / 2.8)
 	var step := (span - 1) / panels
 	for i in panels:
@@ -266,8 +276,8 @@ func _shop(span: float, title: String, accent: Color, striped: bool) -> void:
 		_g.box(Vector3(s * 0.62, 1.35, 0.19), Vector3(1.16, 2.25, 0.1), GLASS)
 		_g.box(Vector3(s * 0.18, 1.2, 0.24), Vector3(0.06, 0.56, 0.08), TRIM)
 	_g.box(Vector3(0, 3.96, 0.13), Vector3(span + 0.6, 1.38, 0.45), accent)
-	if title:
-		_g.signboard(title, Vector3(0, 3.95, 0.4), minf(1.45, span / title.length()))
+	if not title.is_empty():
+		_g.signboard(title, Vector3(0, 3.95, 0.4), Vector2(span - 0.6, 1.28))
 	if striped:
 		var awning := BoxShape3D.new()
 		awning.size = Vector3(span - .8, .82, 1.96)

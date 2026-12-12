@@ -1,9 +1,12 @@
 [
   {
     "id": "first_brew",
-    "title": "燈塔早班",
-    "description": "把熱咖啡送到北岸燈塔前的路口。",
-    "description_en": "Deliver coffee to the north lighthouse junction.",
+    "title": {"en": "First Brew", "zh_TW": "燈塔早班", "ja": "朝一番のコーヒー"},
+    "description": {
+      "en": "Take coffee to the north lighthouse.",
+      "zh_TW": "把熱咖啡送到北岸燈塔前的路口。",
+      "ja": "北岸の灯台前にコーヒーを届けよう。"
+    },
     "trigger": "arrive",
     "target": [3.6, 0, -236],
     "radius": 9,
@@ -11,9 +14,12 @@
   },
   {
     "id": "contact_sheet",
-    "title": "港邊首展",
-    "description": "把照片送到西邊的港灣藝廊。",
-    "description_en": "Drop off the prints at Port Gallery in the west.",
+    "title": {"en": "Opening Day", "zh_TW": "港邊首展", "ja": "港の初個展"},
+    "description": {
+      "en": "Take the photos west to Port Gallery.",
+      "zh_TW": "把照片送到西邊的港灣藝廊。",
+      "ja": "西の港のギャラリーに写真を届けよう。"
+    },
     "trigger": "arrive",
     "target": [-120, 0, -13],
     "radius": 9,
@@ -21,9 +27,12 @@
   },
   {
     "id": "kite_line",
-    "title": "趁風起",
-    "description": "把線軸帶去東邊的風箏俱樂部。",
-    "description_en": "Take the spools to Kite Club in the east.",
+    "title": {"en": "Catch the Wind", "zh_TW": "趁風起", "ja": "風に乗って"},
+    "description": {
+      "en": "Bring kite string east to the Kite Club.",
+      "zh_TW": "把線軸帶去東邊的風箏俱樂部。",
+      "ja": "東のたこあげクラブに糸巻きを届けよう。"
+    },
     "trigger": "arrive",
     "target": [120, 0, 13],
     "radius": 9,
@@ -31,9 +40,12 @@
   },
   {
     "id": "airmail",
-    "title": "點歌回信",
-    "description": "把電台的回信送去南邊的棕櫚郵局。",
-    "description_en": "Take the letters to Palm Post in the south.",
+    "title": {"en": "Fan Mail", "zh_TW": "點歌回信", "ja": "リスナーへの返事"},
+    "description": {
+      "en": "Take the letters south to Palm Post.",
+      "zh_TW": "把電台的回信送去南邊的棕櫚郵局。",
+      "ja": "南のパーム郵便局に返事を持っていこう。"
+    },
     "trigger": "arrive",
     "target": [-13, 0, 120],
     "radius": 9,

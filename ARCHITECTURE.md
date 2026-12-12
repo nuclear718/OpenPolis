@@ -19,7 +19,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 | 模組 | 負責 | 邊界 |
 | --- | --- | --- |
 | [main.gd](game/main.gd) | 建立節點、排程互動、座位、警戒及鏡頭跟隨 | 只有這裡可以把 NPC 意圖轉成世界狀態變更 |
-| [core](game/core/) | 資料檢查、輸入指令、交付計分、鏡頭、程序音效 | 不解析供應商回應，不從 UI 讀取獎勵 |
+| [core](game/core/) | 資料檢查、語言設定、輸入指令、交付計分、鏡頭、程序音效 | 不解析供應商回應，不從 UI 讀取獎勵 |
 | [world](game/world/) | 分區靜態碰撞體、實例化建物、道路、岸線及日照 | 只消費地圖資料，不依賴玩家或 NPC |
 | [vehicle](game/vehicle/) | Jolt 剛體、四輪接地、懸吊、輪胎側向力、車體與胎痕 | 不讀鍵盤，不控制鏡頭，不直接發派任務 |
 | [actors](game/actors/) | CharacterBody3D 的步行、跟隨、逃離和可見狀態 | 不發網路請求，不修改金錢 |
@@ -28,10 +28,13 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 
 ## 內容介面
 
+首次開啟使用英文。按 **L** 或點擊右上角語言名稱可即時切換英文、繁中與日文。文字欄位使用 `en`、`zh_TW`、`ja` 三個鍵，詳見[翻譯指南](docs/LOCALIZATION.md)。
+
 修改 JSON 後重啟遊戲。[content.gd](game/core/content.gd) 在生成世界前檢查資料結構、數值、重複 ID 與跨檔引用，出錯時輸出檔名及欄位。新增欄位時要同步修改範圍、失敗案例及範例資料。
 
 | 檔案 | 常改的欄位及單位 |
 | --- | --- |
+| [strings.json](data/strings.json) | 介面、提示及控制說明。三語版須保留相同的格式參數 |
 | [session.json](data/session.json) | `spawn` 為地面位置，`heading_degrees` 為繞 Y 軸角度。步行速度 m/s，危險車速 km/h，撞擊速度變化 m/s，距離 m，警戒時間 s |
 | [district.json](data/district.json) | `axes` 是兩個方向共用的路網中心線，預設相隔 120 m。每個 `cell` 恰出現一次。建物沿東南、東北、西北、西南排序，`corner` 指招牌位置，`floors` 指樓層。跳台由南往北升高 |
 | [vehicle.json](data/vehicle.json) | 車重 kg，速度上限 km/h，加減速及抓地 m/s²，轉向角度 °，離地高度 m，彈簧 N/m，阻尼 N·s/m。車身幾何與輪距要一起檢查 |

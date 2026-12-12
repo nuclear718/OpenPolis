@@ -4,11 +4,29 @@ extends Node
 signal decided(npc_id: String, action: String, payload: Dictionary)
 
 const Protocol := preload("res://game/ai/tool_protocol.gd")
+const Language := preload("res://game/core/language.gd")
+# The input language can differ from the selected language for replies.
 const INTENTS := {
-	"report": ["報警", "报警", "police", "report"],
-	"flee": ["快跑", "快逃", "逃跑", "閃開", "run away", "get away", "flee"],
-	"follow": ["上車", "搭車", "跟我", "同行", "ride", "follow", "hop in", "come with me"],
-	"offer_quest": ["任務", "委託", "工作", "幫忙", "job", "work", "quest", "delivery"],
+	"report": ["police", "report", "報警", "报警", "警察", "通報"],
+	"flee": ["run away", "get away", "flee", "快跑", "快逃", "逃跑", "閃開", "逃げ", "どいて"],
+	"follow": [
+		"ride", "follow", "hop in", "come with me", "上車", "搭車", "跟我", "同行",
+		"乗って", "乗る", "乗ろう", "一緒に", "ついてきて", "ついて来て",
+	],
+	"offer_quest": [
+		"job", "work", "quest", "delivery", "任務", "委託", "工作", "幫忙",
+		"仕事", "依頼", "配達", "手伝",
+	],
+}
+const REPLIES := {
+	"follow": {"en": "Save me a seat!", "zh_TW": "等我一下，留個位子！", "ja": "待って！席を空けといてね。"},
+	"report": {"en": "I've called the police!", "zh_TW": "我已經報警了！", "ja": "警察に通報したよ！"},
+	"flee": {"en": "Watch out!", "zh_TW": "小心！快閃！", "ja": "危ない！逃げて！"},
+}
+const MODES := {
+	"offline": {"en": "Offline", "zh_TW": "離線", "ja": "オフライン"},
+	"online": {"en": "AI", "zh_TW": "連線 AI", "ja": "AI接続"},
+	"fallback": {"en": "Fallback", "zh_TW": "AI 備援", "ja": "代替応答"},
 }
 
 var _people := {}
@@ -45,10 +63,14 @@ func setup(npcs: Array, quests: Array) -> void:
 		_failed = true
 
 
-func mode_label() -> String:
+func is_online() -> bool:
+	return not _url.is_empty() and not _failed
+
+
+func mode_label(locale: String = "en") -> String:
 	if _failed:
-		return "AI 備援"
-	return "離線" if _url.is_empty() else "連線 AI"
+		return Language.pick(MODES.fallback, locale)
+	return Language.pick(MODES.online if is_online() else MODES.offline, locale)
 
 
 func cancel(npc_id: String) -> void:
@@ -65,9 +87,9 @@ func request(npc_id: String, event: String, message: String, context: Dictionary
 	cancel(npc_id)
 	var npc: Dictionary = _people[npc_id]
 	var quest: Dictionary = _jobs[npc.quest_id]
-	var english := str(context.get("locale", "zh-TW")).begins_with("en")
+	var locale := Language.normalize(str(context.get("locale", "en")))
 	var line := message.left(240).strip_escapes().strip_edges()
-	var fallback := _local(npc, quest, event, line, english)
+	var fallback := _local(npc, quest, event, line, locale)
 	# Hazards preempt any outstanding conversation and never wait for a model.
 	if _url.is_empty() or event in ["danger", "witness"]:
 		_publish(npc_id, fallback)
@@ -89,7 +111,7 @@ func request(npc_id: String, event: String, message: String, context: Dictionary
 	add_child(http)
 	_pending[npc_id] = http
 	http.request_completed.connect(_on_response.bind(http, npc_id, event, fallback), CONNECT_ONE_SHOT)
-	var body := Protocol.encode(_model, npc, quest, event, line, english)
+	var body := Protocol.encode(_model, npc, quest, event, line, locale)
 	if http.request(_url, headers, HTTPClient.METHOD_POST, body) != OK:
 		cancel(npc_id)
 		_failed = true
@@ -128,20 +150,11 @@ func _intent(line: String) -> String:
 
 
 func _local(
-	npc: Dictionary, quest: Dictionary, event: String, line: String, english: bool
+	npc: Dictionary, quest: Dictionary, event: String, line: String, locale: String
 ) -> Dictionary:
 	var actions := {"ask_job": "offer_quest", "ask_ride": "follow", "danger": "flee", "witness": "report"}
 	var action: String = actions[event] if actions.has(event) else _intent(line.to_lower())
-	var reply: String
-	match action:
-		"follow":
-			reply = "Save me a seat!" if english else "等我一下，留個位子！"
-		"offer_quest":
-			reply = quest.get("description_en", quest.description) if english else quest.description
-		"report":
-			reply = "I've called the police!" if english else "我已經報警了！"
-		"flee":
-			reply = "Watch out!" if english else "小心！快閃！"
-		_:
-			reply = npc.get("greeting_en", npc.name) if english else npc.get("greeting", npc.name)
-	return {"action": action, "say": reply}
+	var reply: Dictionary = REPLIES.get(action, npc.greeting)
+	if action == "offer_quest":
+		reply = quest.description
+	return {"action": action, "say": Language.pick(reply, locale)}

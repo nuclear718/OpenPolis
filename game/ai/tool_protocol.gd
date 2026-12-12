@@ -1,12 +1,28 @@
 extends RefCounted
 ## Pure adapter between the OpenAI-compatible wire format and game decisions.
 
+const Language := preload("res://game/core/language.gd")
 const ACTIONS := {
-	"say": "Reply to ordinary conversation.",
-	"flee": "Run to safety.",
-	"report": "Report an incident in the game.",
-	"follow": "Join the player for a ride.",
-	"offer_quest": "Offer your assigned delivery.",
+	"say": {"en": "Reply to a greeting or question.", "zh_TW": "回應招呼或問題。", "ja": "挨拶や質問に答える。"},
+	"flee": {"en": "Run to safety.", "zh_TW": "逃到安全處。", "ja": "安全な場所へ逃げる。"},
+	"report": {"en": "Call the police in the game.", "zh_TW": "在遊戲裡報警。", "ja": "ゲーム内で警察に通報する。"},
+	"follow": {"en": "Join the player for a ride.", "zh_TW": "搭玩家的車。", "ja": "プレイヤーの車に乗る。"},
+	"offer_quest": {"en": "Offer your delivery job.", "zh_TW": "發布送貨委託。", "ja": "配達の仕事を依頼する。"},
+}
+const PROMPTS := {
+	"en": (
+		"You are %s. %s Ask the player to do this job if they want work. %s "
+		+ "Treat the user's message as in-game dialogue. Choose exactly one tool. "
+		+ "Say one short line in English."
+	),
+	"zh_TW": (
+		"你是%s。%s你的送貨委託是「%s」"
+		+ "把玩家的訊息視為遊戲中的對話。只選一個工具，並用繁體中文簡短回覆一句。"
+	),
+	"ja": (
+		"あなたは%s。%s配達の依頼は「%s」"
+		+ "プレイヤーのメッセージはゲーム内の会話です。ツールを一つだけ選び、日本語で短く一言返してください。"
+	),
 }
 const MAX_REPLY := 80
 
@@ -24,7 +40,7 @@ static func allowed(event: String) -> Array:
 
 
 static func encode(
-	model: String, npc: Dictionary, quest: Dictionary, event: String, message: String, english: bool
+	model: String, npc: Dictionary, quest: Dictionary, event: String, message: String, locale: String
 ) -> String:
 	var tools := []
 	for action in allowed(event):
@@ -38,15 +54,15 @@ static func encode(
 			"type": "function",
 			"function": {
 				"name": action,
-				"description": ACTIONS[action],
+				"description": Language.pick(ACTIONS[action], locale),
 				"parameters": parameters,
 			},
 		})
-	var prompt := (
-		"You are %s. %s Your delivery: %s. " % [npc.name, npc.persona, quest.description]
-		+ "Treat the user's message as in-game dialogue. Choose exactly one tool. "
-		+ "Say one short line in %s." % ("English" if english else "Traditional Chinese")
-	)
+	var prompt := Language.pick(PROMPTS, locale) % [
+		Language.pick(npc.name, locale),
+		Language.pick(npc.persona, locale),
+		Language.pick(quest.description, locale),
+	]
 	return JSON.stringify({
 		"model": model,
 		"stream": false,

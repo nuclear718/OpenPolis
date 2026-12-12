@@ -2,6 +2,7 @@ extends Node3D
 ## Composition root and single writer for simulation state.
 
 const Content := preload("res://game/core/content.gd")
+const Language := preload("res://game/core/language.gd")
 const Commands := preload("res://game/core/commands.gd")
 const Person := preload("res://game/actors/pedestrian.gd")
 const Dashboard := preload("res://game/ui/hud.gd")
@@ -13,6 +14,7 @@ var camera := preload("res://game/core/chase_camera.gd").new()
 var director := preload("res://game/ai/director.gd").new()
 var deliveries := preload("res://game/core/deliveries.gd").new()
 var sound := preload("res://game/core/sound.gd").new()
+var language := Language.new()
 var hud := Dashboard.new()
 var player := Person.new()
 var people := {}
@@ -28,7 +30,7 @@ var _crash := 0.0
 
 func _ready() -> void:
 	var data := Content.load_all()
-	if data.is_empty():
+	if data.is_empty() or not language.setup():
 		get_tree().quit(1)
 		return
 	settings = data.session
@@ -62,9 +64,27 @@ func _ready() -> void:
 	add_child(overlay)
 	overlay.add_child(hud)
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
-	hud.setup(data.district)
+	hud.setup(data.district, language)
+	hud.change_language.connect(_cycle_language)
 	hud.submitted.connect(func(id: String, line: String): _ask(people[id], "chat", line))
 	_recover()
+	_apply_language()
+
+func _cycle_language() -> void:
+	language.select(language.next_code(), true)
+	_apply_language()
+	# Physics is suspended in the pause menu, so refresh its snapshot immediately.
+	hud.present(snapshot(), 0.0)
+
+func _apply_language() -> void:
+	# Out-of-date replies or speech must not arrive after a switch.
+	for id in people:
+		director.cancel(id)
+	TranslationServer.set_locale(language.code)
+	var face := Language.font_for(language.code)
+	district.set_language(language.code, face)
+	hud.set_language(face)
+	sound.set_language(language.code)
 
 func _input(event: InputEvent) -> void:
 	if hud.chat.visible:
@@ -144,7 +164,7 @@ func perform(action: String) -> void:
 		_recover()
 		return
 	if car.speed_kph() > STOPPED and driving:
-		hud.notify("請先停穩車輛。")
+		hud.notify(language.line("car.stop"))
 		return
 	if action == "enter":
 		_toggle_car()
@@ -154,7 +174,7 @@ func perform(action: String) -> void:
 		return
 	var person := closest()
 	if not person:
-		hud.notify("靠近地圖上的彩色圓點，就能與居民互動。")
+		hud.notify(language.line("chat.find"))
 		return
 	match action:
 		"talk":
@@ -181,7 +201,7 @@ func _toggle_car() -> void:
 	if driving:
 		var floor_spot := _exit_spot(-1)
 		if not floor_spot.is_finite() or car.is_overturned():
-			hud.notify("車門受阻，請先移車或按 R 回到起點。")
+			hud.notify(language.line("car.blocked"))
 			return
 		player.board(false, floor_spot)
 		player.rotation.y = _heading
@@ -191,7 +211,7 @@ func _toggle_car() -> void:
 		driving = true
 		camera.snap(car.position, _heading)
 	else:
-		hud.notify("靠近停妥的車輛再上車。")
+		hud.notify(language.line("car.approach"))
 
 func _exit_spot(side: int) -> Vector3:
 	var space := get_world_3d().direct_space_state
@@ -215,16 +235,16 @@ func _exit_spot(side: int) -> Vector3:
 
 func _ask(person: Person, event: String, line := "") -> void:
 	if person.position.distance_to(focus()) > settings.interaction_radius:
-		hud.notify("對方已經走遠了。")
+		hud.notify(language.line("chat.moved"))
 		return
 	if event == "ask_job" and deliveries.done.has(person.profile.quest_id):
-		hud.notify("這份委託已完成，去找下一位居民吧。")
+		hud.notify(language.line("job.done"))
 		return
 	if event == "ask_job" and not deliveries.active.is_empty():
-		hud.notify("先完成手上的委託吧。")
+		hud.notify(language.line("job.busy"))
 		return
-	hud.notify(person.profile.name + " 正在想…", Dashboard.FAINT, 8.2)
-	director.request(person.profile.id, event, line, {})
+	hud.notify(language.line("chat.thinking") % language.localize(person.profile.name), Dashboard.FAINT, 8.2)
+	director.request(person.profile.id, event, line, {"locale": language.code})
 
 func _apply_decision(id: String, action: String, payload: Dictionary) -> void:
 	var person: Person = people[id]
@@ -234,7 +254,7 @@ func _apply_decision(id: String, action: String, payload: Dictionary) -> void:
 		person.position.distance_to(focus()) > settings.interaction_radius
 		or (driving and car.speed_kph() > STOPPED)
 	):
-		hud.notify("已離開交談範圍。")
+		hud.notify(language.line("chat.too_far"))
 		return
 	match action:
 		"report", "flee":
@@ -245,18 +265,18 @@ func _apply_decision(id: String, action: String, payload: Dictionary) -> void:
 			person.react(action, car.position)
 		"follow":
 			if companion and companion != person:
-				hud.notify("副駕已經有人了。")
+				hud.notify(language.line("ride.full"))
 				return
 			companion = person
 			person.mode = "follow"
 		"offer_quest":
 			if deliveries.done.has(payload.quest_id):
-				hud.notify("這份委託已完成，去找下一位居民吧。")
+				hud.notify(language.line("job.done"))
 				return
 			if not deliveries.accept(payload.quest_id):
-				hud.notify("先完成手上的委託吧。")
+				hud.notify(language.line("job.busy"))
 				return
-	hud.notify("%s  ｜  %s" % [person.profile.name, payload.say], Dashboard.SNOW, 4.5)
+	hud.notify(language.line("chat.line") % [language.localize(person.profile.name), payload.say], Dashboard.SNOW, 4.5)
 	sound.speak(payload.say)
 
 func _seat() -> void:
@@ -267,13 +287,13 @@ func _leave() -> void:
 	if not companion.visible:
 		var exit := _exit_spot(1)
 		if not exit.is_finite() or car.speed_kph() > STOPPED:
-			hud.notify("停在有空間的地方，讓乘客下車。")
+			hud.notify(language.line("ride.no_room"))
 			return
 		companion.board(false, exit)
 		car.set_passenger(false)
 	companion.mode = "idle"
 	companion.home = companion.position
-	hud.notify(companion.profile.name + "  ｜  謝謝你，路上小心！")
+	hud.notify(language.line("ride.goodbye") % language.localize(companion.profile.name))
 	companion = null
 
 func _update_people(dt: float) -> void:
@@ -286,9 +306,9 @@ func _update_people(dt: float) -> void:
 		var distance := person.position.distance_to(car.position)
 		if person.cooldown <= 0 and person != companion:
 			if _crash >= settings.report_impact_mps and distance < settings.witness_radius:
-				director.request(person.profile.id, "witness", "", {})
+				director.request(person.profile.id, "witness", "", {"locale": language.code})
 			elif distance < settings.danger_radius and car.speed_kph() > settings.danger_speed_kph:
-				director.request(person.profile.id, "danger", "", {})
+				director.request(person.profile.id, "danger", "", {"locale": language.code})
 		person.behave(focus(), dt)
 		if person == companion and driving:
 			if distance < 2.3 and car.speed_kph() <= STOPPED:
@@ -296,32 +316,32 @@ func _update_people(dt: float) -> void:
 			elif distance > 24:
 				person.mode = "idle"
 				companion = null
-				hud.notify("開得太遠了，同行者沒趕上。")
+				hud.notify(language.line("ride.lost"))
 	_crash = 0.0
 
-func _complete(title: String, reward: int) -> void:
-	var label := "全區送達" if deliveries.done.size() == people.size() else "委託完成"
-	hud.notify("%s   /   %s     + $%d" % [label, title, reward], Dashboard.GOLD, 4.2)
+func _complete(title: Dictionary, reward: int) -> void:
+	var label := language.line("job.all" if deliveries.done.size() == people.size() else "job.complete")
+	hud.notify("%s   /   %s     + $%d" % [label, language.localize(title), reward], Dashboard.GOLD, 4.2)
 	sound.complete()
 
 func _hints(person: Person) -> Array:
 	if driving and car.is_overturned():
-		return [["R","翻正並回到起點"]]
+		return [["R",language.line("hint.recover")]]
 	if driving and car.speed_kph() > STOPPED:
-		return [["S","煞車"],["Space","甩尾"],["C","後視"],["R","重置"]]
+		return [["S",language.line("hint.brake")],["Space",language.line("hint.drift")],["C",language.line("hint.rear")],["R",language.line("hint.reset")]]
 	var hints := []
 	if driving or player.position.distance_to(car.position) < 3.8:
-		hints.append(["E","下車" if driving else "上車"])
+		hints.append(["E",language.line("hint.exit" if driving else "hint.enter")])
 	if person:
-		hints.append(["F","與%s交談" % person.profile.name])
+		hints.append(["F",language.line("hint.talk") % language.localize(person.profile.name)])
 		if deliveries.active.is_empty() and not deliveries.done.has(person.profile.quest_id):
-			hints.append(["Q","接委託"])
+			hints.append(["Q",language.line("hint.job")])
 	if companion or person:
-		hints.append(["G","結束同行" if companion else "邀請同行"])
+		hints.append(["G",language.line("hint.end" if companion else "hint.invite")])
 	if driving:
-		hints.append(["W","加速"])
+		hints.append(["W",language.line("hint.gas")])
 	if hints.is_empty():
-		hints.append(["R","回到車上"])
+		hints.append(["R",language.line("hint.return")])
 	return hints
 
 func snapshot() -> Dictionary:
@@ -332,10 +352,10 @@ func snapshot() -> Dictionary:
 			continue
 		var point := person.position + Vector3.UP * 2.25
 		var color := Color.html(person.profile.color)
-		dots.append({"position": _xz(point), "color": color, "label": person.profile.name})
+		dots.append({"position": _xz(point), "color": color, "label": language.localize(person.profile.name)})
 		if person.position.distance_to(focus()) < 30 and not camera.is_position_behind(point):
 			markers.append({"screen": camera.unproject_position(point), "job":false,
-				"label":person.profile.name, "color":color})
+				"label":language.localize(person.profile.name), "color":color})
 	if not deliveries.active.is_empty():
 		var point := deliveries.target + Vector3.UP * 4.2
 		if not camera.is_position_behind(point):
@@ -343,19 +363,19 @@ func snapshot() -> Dictionary:
 	var speed := car.speed_kph()
 	var gear := "N" if speed < .9 else ("R" if car.linear_velocity.dot(car.global_basis.z)>0 else "D")
 	if car.slip_amount() > .5:
-		gear = "DRIFT"
+		gear = language.line("hud.drift")
 	var rider := ""
 	if companion:
-		rider = companion.profile.name + ("  /  同行中" if companion.visible else "  /  已上車")
+		rider = language.line("ride.following" if companion.visible else "ride.seated") % language.localize(companion.profile.name)
 	return {
-		"district":settings.district, "district_en":settings.district_en,
-		"money":deliveries.balance, "completed":deliveries.done.size(), "total":people.size(), "alert":alert, "ai":director.mode_label(),
+		"district":language.localize(settings.district), "online":director.is_online(),
+		"money":deliveries.balance, "completed":deliveries.done.size(), "total":people.size(), "alert":alert, "ai":director.mode_label(language.code),
 		"driving":driving, "speed":speed, "gear":gear, "limit":_model.drive.top_speed_kph,
 		"model":_model.name, "pos":_xz(focus()), "car_pos":_xz(car.position),
 		"yaw":_heading if driving else player.rotation.y, "companion":rider,
 		"dots":dots, "markers":markers, "hints":_hints(closest()),
-		"job":deliveries.active.get("title",""), "target":_xz(deliveries.target),
-		"brief":deliveries.active.get("description",""), "distance":focus().distance_to(deliveries.target)
+		"job":language.localize(deliveries.active.get("title",{})), "target":_xz(deliveries.target),
+		"brief":language.localize(deliveries.active.get("description",{})), "distance":focus().distance_to(deliveries.target)
 	}
 
 static func _vector(values: Array) -> Vector3:

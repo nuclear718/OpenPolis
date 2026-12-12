@@ -17,8 +17,25 @@ func _ready() -> void:
 	_skid = _voice("skid", true)
 	_thump = _voice("impact", false)
 	_bell = _voice("bell", false)
-	if OS.get_environment("OPENPOLIS_TTS") == "1" and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-		_voices = DisplayServer.tts_get_voices_for_language("zh")
+
+func set_language(code: String) -> void:
+	if not _voices.is_empty():
+		DisplayServer.tts_stop()
+		_voices.clear()
+	if OS.get_environment("OPENPOLIS_TTS") != "1" or DisplayServer.get_name() == "headless":
+		return
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		return
+	# Voice language tags may use either hyphens or underscores.
+	var prefix := code.get_slice("_", 0)
+	for voice in DisplayServer.tts_get_voices():
+		var tag := str(voice.language).replace("-", "_").to_lower()
+		if tag.get_slice("_", 0) != prefix:
+			continue
+		if code == "zh_TW" and (tag.ends_with("_tw") or tag.contains("hant")):
+			_voices.insert(0, voice.id)
+		else:
+			_voices.append(voice.id)
 
 func _voice(kind: String, looped: bool) -> AudioStreamPlayer:
 	var pcm := PackedByteArray()

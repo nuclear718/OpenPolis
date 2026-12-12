@@ -2,7 +2,27 @@
 ## meshes and each city block gets its own culling bounds and physics body.
 extends RefCounted
 
+const Language := preload("res://game/core/language.gd")
+
+
+class Signboard extends Label3D:
+	var captions: Dictionary
+	var bounds: Vector2
+	var vertical: bool
+
+	func localize(code: String, typeface: Font) -> void:
+		var caption := Language.pick(captions, code)
+		font = typeface
+		text = "\n".join(caption.split("")) if vertical else caption
+		# Fit the actual glyphs, including the space between lines on upright signs.
+		var extent := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+		var rows := text.count("\n") + 1
+		var height := font_size + (rows - 1) * font.get_height(font_size)
+		pixel_size = minf(bounds.x / maxf(extent.x, 1), bounds.y / height)
+
+
 var frame := Transform3D.IDENTITY
+var signs: Array[Signboard] = []
 var _root: Node3D
 var _body: StaticBody3D
 var _meshes: Dictionary
@@ -116,13 +136,15 @@ func collider(p: Vector3, shape: Shape3D) -> void:
 	_body.add_child(node)
 
 
-func signboard(title: String, p: Vector3, height: float) -> void:
-	var label := Label3D.new()
-	label.text = title
+func signboard(captions: Dictionary, p: Vector3, bounds: Vector2, vertical := false) -> void:
+	var label := Signboard.new()
+	label.captions = captions
+	label.bounds = bounds
+	label.vertical = vertical
 	label.font_size = 88
-	label.pixel_size = height / label.font_size
 	label.outline_size = 0
 	label.modulate = Color("#fff8df")
 	label.transform = frame.translated_local(p)
 	label.visibility_range_end = 150.0
 	_body.add_child(label)
+	signs.append(label)

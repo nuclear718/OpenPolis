@@ -3,6 +3,7 @@ extends SceneTree
 
 const District := preload("res://game/world/district.gd")
 const Content := preload("res://game/core/content.gd")
+const Language := preload("res://game/core/language.gd")
 
 var _space: PhysicsDirectSpaceState3D
 var _cases := 0
@@ -22,6 +23,7 @@ func _run() -> void:
 	root.add_child(district)
 	var config: Dictionary = content.district
 	district.build(config)
+	_check_signs(district, config)
 	await physics_frame
 	await physics_frame
 	_space = district.get_world_3d().direct_space_state
@@ -45,7 +47,7 @@ func _run() -> void:
 		var b := Vector3(axes[x + 1] - inset, 1, axes[z + 1] - inset)
 		for corner in [Vector3(a.x, 1, b.z), Vector3(b.x, 1, a.z)]:
 			_check(_cast(a, corner).is_empty() and _cast(corner, b).is_empty(),
-					"walkways beside " + block.sign)
+					"walkways beside " + block.sign.en)
 	var ramp: Dictionary = config.ramp
 	var normal := Vector3(0, ramp.length, ramp.height).normalized()
 	for t in [0.1, 0.5, 0.9]:
@@ -60,6 +62,34 @@ func _run() -> void:
 	await process_frame
 	print("District tests: %d cases, %d failures" % [_cases, _failures])
 	quit(1 if _failures else 0)
+
+
+func _check_signs(district: District, config: Dictionary) -> void:
+	var original := district.find_children("*", "Label3D", true, false)
+	for code in ["en", "zh_TW", "ja", "en"]:
+		var font := Language.font_for(code)
+		district.set_language(code, font)
+		var boards := district.find_children("*", "Label3D", true, false)
+		_check(boards == original, "sign nodes are reused in " + code)
+		var expected: Array[String] = []
+		for block in config.blocks:
+			for face in 2:
+				expected.append(block.sign[code])
+				if block.style == "hotel" and block.floors[int(block.corner)] >= 5:
+					expected.append(config.hotel_sign[code])
+		var actual: Array[String] = []
+		var readable := true
+		for board: Label3D in boards:
+			var caption := board.text.replace("\n", "")
+			actual.append(caption)
+			for glyph in caption:
+				if board.font != font or not font.has_char(glyph.unicode_at(0)):
+					readable = false
+					printerr("Missing glyph or unexpected font on ", caption)
+		expected.sort()
+		actual.sort()
+		_check(actual == expected, "all shop and vertical signs in " + code)
+		_check(readable, "sign glyphs in " + code)
 
 
 func _cast(a: Vector3, b: Vector3) -> Dictionary:

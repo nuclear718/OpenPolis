@@ -1,6 +1,7 @@
 extends RefCounted
 ## Validate all files and cross-file references before the scene builds anything.
 
+const Language := preload("res://game/core/language.gd")
 const FILES := ["district", "session", "vehicle", "quests", "npcs"]
 const VEHICLE_RANGES := {
 	"mass_kg": [100, 10000],
@@ -102,6 +103,17 @@ static func _fields(obj: Dictionary, texts: Array, colors: Array = []) -> String
 	return ""
 
 
+static func _translated(obj: Dictionary, keys: Array) -> String:
+	for key in keys:
+		var captions: Variant = obj.get(key)
+		if not captions is Dictionary:
+			return ".%s: expected a translation object" % key
+		var issue := _fields(captions, Language.CODES)
+		if not issue.is_empty():
+			return "." + key + issue
+	return ""
+
+
 static func _on_road(x: float, z: float, district: Dictionary, margin := 0.0) -> bool:
 	var half: float = district.road_width / 2.0 - margin
 	var limit: float = district.axes.back() + half
@@ -128,6 +140,8 @@ static func _district(d: Dictionary) -> String:
 	if not _integer(d.get("seed"), -2147483648, 2147483647):
 		return ".seed: expected a 32-bit integer"
 	var issue := _ranges(d, {"road_width": [12, 32], "sidewalk_width": [3.5, 8]})
+	if issue.is_empty():
+		issue = _translated(d, ["hotel_sign"])
 	if not issue.is_empty():
 		return issue
 	if not d.get("axes") is Array or d.axes.size() < 2 or d.axes.size() > 17:
@@ -160,7 +174,9 @@ static func _district(d: Dictionary) -> String:
 		var block: Variant = d.blocks[i]
 		if not block is Dictionary:
 			return prefix + ": expected an object"
-		issue = _fields(block, ["sign", "style"], ["wall", "accent"])
+		issue = _fields(block, ["style"], ["wall", "accent"])
+		if issue.is_empty():
+			issue = _translated(block, ["sign"])
 		if not issue.is_empty():
 			return prefix + issue
 		if block.style not in ["market", "flats", "hotel", "studio"]:
@@ -188,7 +204,7 @@ static func _vehicle(car: Dictionary) -> String:
 
 
 static func _session(session: Dictionary, district: Dictionary) -> String:
-	var issue := _fields(session, ["district", "district_en"])
+	var issue := _translated(session, ["district"])
 	if not issue.is_empty():
 		return issue
 	if not _point(session.get("spawn"), district, true, 2.3):
@@ -214,10 +230,9 @@ static func _people_and_jobs(data: Dictionary) -> String:
 		var job: Variant = data.quests[i]
 		if not job is Dictionary:
 			return path + ": expected an object"
-		var fields := ["id", "title", "description"]
-		if job.has("description_en"):
-			fields.append("description_en")
-		var issue := _fields(job, fields)
+		var issue := _fields(job, ["id"])
+		if issue.is_empty():
+			issue = _translated(job, ["title", "description"])
 		if not issue.is_empty():
 			return path + issue
 		if jobs.has(job.id):
@@ -237,10 +252,9 @@ static func _people_and_jobs(data: Dictionary) -> String:
 		var npc: Variant = data.npcs[i]
 		if not npc is Dictionary:
 			return path + ": expected an object"
-		var fields := ["id", "name", "persona", "quest_id", "greeting"]
-		if npc.has("greeting_en"):
-			fields.append("greeting_en")
-		var issue := _fields(npc, fields, ["color"])
+		var issue := _fields(npc, ["id", "quest_id"], ["color"])
+		if issue.is_empty():
+			issue = _translated(npc, ["name", "persona", "greeting"])
 		if not issue.is_empty():
 			return path + issue
 		if people.has(npc.id):

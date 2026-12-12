@@ -1,7 +1,7 @@
 extends Node3D
 ## Only local quest definitions decide destinations and payouts.
 
-signal completed(title: String, reward: int)
+signal completed(title: Dictionary, reward: int)
 
 var active := {}
 var target := Vector3.ZERO

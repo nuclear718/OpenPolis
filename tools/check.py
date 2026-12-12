@@ -56,4 +56,6 @@ if __name__ == "__main__":
         execute(engine, "--export-pack", "Linux", str(pack))
         if not pack.is_file() or pack.stat().st_size == 0:
             raise SystemExit("No pack generated")
-        execute(engine, "--main-pack", str(pack), "--quit-after", "20")
+        for code in ("en", "zh_TW", "ja"):
+            execute(engine, "--main-pack", str(pack), "--quit-after", "20",
+                    "--", f"--language={code}")

@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="OpenPolis"
-config/description="開放城邦 · A coastal driving sandbox"
+config/description="A coastal driving sandbox"
 config/version="0.1.0"
 config/icon="res://assets/openpolis.svg"
 run/main_scene="res://game/main.tscn"

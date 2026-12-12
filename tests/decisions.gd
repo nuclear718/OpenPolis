@@ -34,25 +34,21 @@ func _run() -> void:
 		answers.append({"id": id, "action": action, "data": data})
 	)
 	brain.setup(npcs, jobs)
-	_check(brain.mode_label() == "離線", "offline by default")
+	_check(brain.mode_label() == "Offline" and not brain.is_online(), "offline by default")
+	_check(brain.mode_label("zh_TW") == "離線", "Chinese status")
+	_check(brain.mode_label("ja") == "オフライン", "Japanese status")
 	for npc in npcs:
-		brain.request(npc.id, "ask_job", "", {})
-		_expect(npc.id, "offer_quest", npc.quest_id)
+		for quest in jobs:
+			if quest.id == npc.quest_id:
+				_test_languages(npc, quest)
 	var person: Dictionary = npcs[0]
 	var id: String = person.id
-	brain.request(id, "chat", "早安", {})
-	_expect(id, "say")
-	brain.request(id, "ask_ride", "", {})
-	_expect(id, "follow")
-	brain.request(id, "chat", "請跟我上車", {})
-	_expect(id, "follow")
-	brain.request(id, "chat", "Got a job?", {"locale": "en"})
-	_expect(id, "offer_quest", person.quest_id)
-	brain.request(id, "chat", "Hi!", {"locale": "en"})
-	_check(answers.size() == 1 and answers[0].data.say == person.greeting_en, "English reply")
-	_expect(id, "say")
-	brain.request(id, "witness", "", {})
-	_expect(id, "report")
+	brain.request(id, "chat", "Hello", {})
+	_expect(id, "say", "", person.greeting.en)
+	brain.request(id, "chat", "請跟我上車", {"locale": "ja-JP"})
+	_expect(id, "follow", "", Director.REPLIES.follow.ja)
+	brain.request(id, "ask_ride", "", {"locale": "zh-TW"})
+	_expect(id, "follow", "", Director.REPLIES.follow.zh_TW)
 	brain.request("_unknown", "ask_job", "", {})
 	brain.request(id, "_invalid", "", {})
 	_check(answers.is_empty(), "unknown event or NPC ignored")
@@ -63,10 +59,11 @@ func _run() -> void:
 	for url in ["http://127.0.0.1.example.org/v1/chat/completions", "http://localhost@host/chat/completions"]:
 		OS.set_environment(URL, url)
 		brain.setup(npcs, jobs)
-		_check(brain.mode_label() == "AI 備援", "reject non-local HTTP")
+		_check(brain.mode_label() == "Fallback" and not brain.is_online(), "reject non-local HTTP")
 	if server.listen(0, "127.0.0.1") == OK:
 		OS.set_environment(URL, "http://127.0.0.1:%d/v1/chat/completions" % server.get_local_port())
 		brain.setup(npcs, jobs)
+		_check(brain.is_online() and brain.mode_label("ja") == "AI接続", "online status")
 		await _test_server(id, person.quest_id)
 		server.stop()
 	else:
@@ -76,12 +73,50 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
-func _expect(id: String, action: String, job := "") -> void:
+func _test_languages(person: Dictionary, quest: Dictionary) -> void:
+	var examples := {
+		"en": ["Hello!", "Want a ride?", "Got a job?", "Run away!", "Call the police!"],
+		"zh_TW": ["早安！", "跟我上車", "有工作嗎？", "快逃！", "請報警！"],
+		"ja": ["こんにちは！", "車に乗って", "仕事ある？", "逃げて！", "警察を呼んで！"],
+	}
+	var instructions := {"en": "English", "zh_TW": "繁體中文", "ja": "日本語"}
+	for locale in examples:
+		var context := {"locale": locale}
+		var lines: Array = examples[locale]
+		brain.request(person.id, "chat", lines[0], context)
+		_expect(person.id, "say", "", person.greeting[locale])
+		brain.request(person.id, "chat", lines[1], context)
+		_expect(person.id, "follow", "", Director.REPLIES.follow[locale])
+		brain.request(person.id, "chat", lines[2], context)
+		_expect(person.id, "offer_quest", quest.id, quest.description[locale])
+		brain.request(person.id, "ask_job", "", context)
+		_expect(person.id, "offer_quest", quest.id, quest.description[locale])
+		brain.request(person.id, "chat", lines[3], context)
+		_expect(person.id, "flee", "", Director.REPLIES.flee[locale])
+		brain.request(person.id, "chat", lines[4], context)
+		_expect(person.id, "report", "", Director.REPLIES.report[locale])
+		brain.request(person.id, "danger", "", context)
+		_expect(person.id, "flee", "", Director.REPLIES.flee[locale])
+		brain.request(person.id, "witness", "", context)
+		_expect(person.id, "report", "", Director.REPLIES.report[locale])
+		var body := Protocol.encode("test", person, quest, "chat", lines[0], locale)
+		var wire: Dictionary = JSON.parse_string(body)
+		var prompt: String = wire.messages[0].content
+		for field in [person.name, person.persona, quest.description, instructions]:
+			_check(prompt.contains(field[locale]), "localized prompt for " + locale)
+		for tool in wire.tools:
+			var expected: String = Protocol.ACTIONS[tool.function.name][locale]
+			_check(tool.function.description == expected, "localized tool description for " + locale)
+
+
+func _expect(id: String, action: String, job := "", line := "") -> void:
 	_check(answers.size() == 1, "expected one response for " + action)
 	if answers.size() == 1:
 		var answer: Dictionary = answers[0]
 		_check(answer.id == id and answer.action == action, "wrong decision for " + action)
 		_check(not answer.data.say.is_empty(), "missing line")
+		if line:
+			_check(answer.data.say == line, "unexpected reply from " + id + " for " + action)
 		_check(answer.data.get("quest_id", "") == job, "quest must belong to NPC")
 	answers.clear()
 
@@ -111,7 +146,7 @@ func _test_decoder() -> void:
 
 
 func _test_server(id: String, job: String) -> void:
-	brain.request(id, "chat", "哈".repeat(300), {"private": "never-send"})
+	brain.request(id, "chat", "哈".repeat(300), {"locale": "zh_TW", "private": "never-send"})
 	var remote := _response([_call("follow", '{"say":"出發吧！"}')])
 	var raw := await _respond(remote)
 	_check(raw.begins_with("POST /v1/chat/completions HTTP/1.1"), "method and path")
@@ -120,18 +155,19 @@ func _test_server(id: String, job: String) -> void:
 	if raw.contains("\r\n\r\n"):
 		var wire: Dictionary = JSON.parse_string(raw.split("\r\n\r\n", true, 1)[1])
 		_check(wire.model == "test-model" and wire.tools.size() == 5, "tool schema")
+		_check(wire.messages[0].content.contains("繁體中文"), "selected locale reached provider")
 		var msg: Dictionary = JSON.parse_string(wire.messages[1].content)
 		_check(msg.message.length() == 240, "bounded player text")
 	_check(answers.size() == 1 and answers[0].data.say == "出發吧！", "remote line")
 	_expect(id, "follow")
 
-	brain.request(id, "ask_job", "", {})
+	brain.request(id, "ask_job", "", {"locale": "ja"})
 	await _respond(_response([_call("offer_quest", '{"say":"ok","reward":99999}')]))
 	_expect(id, "offer_quest", job)
-	_check(brain.mode_label() == "AI 備援", "malformed remote result uses fallback")
-	brain.request(id, "chat", "報警", {})
+	_check(brain.mode_label("zh_TW") == "AI 備援", "malformed remote result uses fallback")
+	brain.request(id, "chat", "通報して！", {"locale": "ja"})
 	await _respond(remote, "503 Service Unavailable")
-	_expect(id, "report")
+	_expect(id, "report", "", Director.REPLIES.report.ja)
 	brain.request(id, "chat", "", {})
 	brain.request(id, "danger", "", {})
 	_expect(id, "flee")

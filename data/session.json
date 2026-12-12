@@ -1,6 +1,5 @@
 {
-  "district": "日光港",
-  "district_en": "SUNPORT",
+  "district": {"en": "SUNPORT", "zh_TW": "日光港", "ja": "サンポート"},
   "spawn": [3.6, 0, 15],
   "heading_degrees": 0,
   "interaction_radius": 7.5,
