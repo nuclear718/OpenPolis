@@ -1,0 +1,253 @@
+extends RefCounted
+## Validate all files and cross-file references before the scene builds anything.
+
+const FILES := ["district", "session", "vehicle", "quests", "npcs"]
+const VEHICLE_RANGES := {
+	"mass_kg": [100, 10000],
+	"drive": {
+		"top_speed_kph": [1, 500], "reverse_speed_kph": [1, 300],
+		"acceleration": [0.01, 100], "braking": [0.01, 100],
+		"coast_deceleration": [0.01, 100], "handbrake_deceleration": [0.01, 100],
+	},
+	"steering": {
+		"lock_degrees": [1, 89], "response": [0.01, 100], "speed_falloff": [0.01, 200],
+		"grip": [0.01, 100], "corner_response": [0.01, 100], "slide_grip": [0.01, 100],
+		"slide_recovery": [0.01, 100], "yaw_assist": [0.01, 100],
+	},
+	"suspension": {
+		"ride_height": [0.32, 3], "travel": [0.01, 2],
+		"spring_rate": [1, 1e6], "damping": [1, 1e5],
+	},
+}
+const SESSION_RANGES := {
+	"heading_degrees": [-360, 360], "interaction_radius": [0.1, 100],
+	"walk_speed": [0.1, 30], "run_speed": [0.1, 50], "alert_seconds": [0.1, 3600],
+	"danger_speed_kph": [0, 500], "danger_radius": [0.1, 100], "witness_radius": [0.1, 500],
+	"report_impact_mps": [0.1, 100],
+}
+
+
+static func load_all() -> Dictionary:
+	var data := {}
+	for key in FILES:
+		var path := "res://data/%s.json" % key
+		var file := FileAccess.open(path, FileAccess.READ)
+		if not file:
+			push_error("%s: %s" % [path, error_string(FileAccess.get_open_error())])
+			return {}
+		var json := JSON.new()
+		if json.parse(file.get_as_text()) != OK:
+			push_error("%s:%d: %s" % [path, json.get_error_line(), json.get_error_message()])
+			return {}
+		data[key] = json.data
+	var issue := validate(data)
+	if not issue.is_empty():
+		push_error("res://data/" + issue)
+		return {}
+	return data
+
+
+static func validate(data: Dictionary) -> String:
+	for key in FILES:
+		if key in ["npcs", "quests"]:
+			if not data.get(key) is Array or data[key].is_empty():
+				return key + ".json: expected a nonempty array"
+		elif not data.get(key) is Dictionary:
+			return key + ".json: expected an object"
+
+	var issue := _district(data.district)
+	if not issue.is_empty():
+		return "district.json" + issue
+	issue = _vehicle(data.vehicle)
+	if not issue.is_empty():
+		return "vehicle.json" + issue
+	issue = _session(data.session, data.district)
+	if not issue.is_empty():
+		return "session.json" + issue
+	return _people_and_jobs(data)
+
+
+static func _number(value: Variant, low: float, high: float) -> bool:
+	return (value is float or value is int) and is_finite(value) and value >= low and value <= high
+
+
+# JSON parses even whole numbers as floats.
+static func _integer(value: Variant, low: int, high: int) -> bool:
+	return _number(value, low, high) and floorf(value) == value
+
+
+static func _ranges(obj: Dictionary, rules: Dictionary) -> String:
+	for key in rules:
+		var rule: Variant = rules[key]
+		var value: Variant = obj.get(key)
+		if rule is Dictionary:
+			if not value is Dictionary:
+				return ".%s: expected an object" % key
+			var issue := _ranges(value, rule)
+			if not issue.is_empty():
+				return "." + key + issue
+		elif not _number(value, rule[0], rule[1]):
+			return ".%s: expected a number in [%s, %s]" % [key, rule[0], rule[1]]
+	return ""
+
+
+static func _fields(obj: Dictionary, texts: Array, colors: Array = []) -> String:
+	for key in texts:
+		if not obj.get(key) is String or obj[key].strip_edges().is_empty():
+			return ".%s: expected nonempty text" % key
+	for key in colors:
+		var value: Variant = obj.get(key)
+		if not value is String or value.length() != 7 or not value.begins_with("#") or not Color.html_is_valid(value):
+			return ".%s: expected #RRGGBB" % key
+	return ""
+
+
+static func _on_road(x: float, z: float, district: Dictionary, margin := 0.0) -> bool:
+	var half: float = district.road_width / 2.0 - margin
+	var limit: float = district.axes.back() + half
+	if absf(x) > limit or absf(z) > limit:
+		return false
+	for axis in district.axes:
+		if absf(axis - x) <= half or absf(axis - z) <= half:
+			return true
+	return false
+
+
+static func _point(value: Variant, district: Dictionary, road: bool, margin := 0.0) -> bool:
+	if not value is Array or value.size() != 3:
+		return false
+	var limit: float = district.axes.back() + district.road_width / 2.0
+	if not _number(value[0], -limit, limit) or not _number(value[2], -limit, limit):
+		return false
+	if not _number(value[1], 0, 1):
+		return false
+	return not road or _on_road(value[0], value[2], district, margin)
+
+
+static func _district(d: Dictionary) -> String:
+	if not _integer(d.get("seed"), -2147483648, 2147483647):
+		return ".seed: expected a 32-bit integer"
+	var issue := _ranges(d, {"road_width": [12, 32], "sidewalk_width": [3.5, 8]})
+	if not issue.is_empty():
+		return issue
+	if not d.get("axes") is Array or d.axes.size() < 2 or d.axes.size() > 17:
+		return ".axes: expected 2 to 17 road positions"
+	for i in d.axes.size():
+		if not _number(d.axes[i], -2000, 2000):
+			return ".axes[%d]: expected a finite position within 2000 m" % i
+		if i > 0 and d.axes[i] - d.axes[i - 1] < 96:
+			return ".axes[%d]: roads must increase with at least 96 m spacing" % i
+	if d.axes.front() != -d.axes.back():
+		return ".axes: center the outermost roads on the origin"
+	issue = _ranges(d, {"ramp": {
+		"x": [-2000, 2000], "z": [-2000, 2000],
+		"width": [2, d.road_width], "length": [2, 64], "height": [0.1, 12],
+	}})
+	if not issue.is_empty():
+		return issue
+	for sign_x in [-1, 1]:
+		for sign_z in [-1, 1]:
+			var x: float = d.ramp.x + sign_x * d.ramp.width / 2.0
+			var z: float = d.ramp.z + sign_z * d.ramp.length / 2.0
+			if not _on_road(x, z, d):
+				return ".ramp: place the entire ramp on asphalt"
+	var side: int = d.axes.size() - 1
+	if not d.get("blocks") is Array or d.blocks.size() != side * side:
+		return ".blocks: expected %d blocks, one per cell" % (side * side)
+	var seen := {}
+	for i in d.blocks.size():
+		var prefix := ".blocks[%d]" % i
+		var block: Variant = d.blocks[i]
+		if not block is Dictionary:
+			return prefix + ": expected an object"
+		issue = _fields(block, ["sign", "style"], ["wall", "accent"])
+		if not issue.is_empty():
+			return prefix + issue
+		if block.style not in ["market", "flats", "hotel", "studio"]:
+			return prefix + ".style: unknown building style"
+		var cell: Variant = block.get("cell")
+		if not cell is Array or cell.size() != 2 or not _integer(cell[0], 0, side - 1) or not _integer(cell[1], 0, side - 1):
+			return prefix + ".cell: expected [column, row] inside the grid"
+		var index := Vector2i(int(cell[0]), int(cell[1]))
+		if seen.has(index):
+			return prefix + ".cell: duplicate cell " + str(index)
+		seen[index] = true
+		if not _integer(block.get("corner"), 0, 3):
+			return prefix + ".corner: expected an integer from 0 to 3"
+		if not block.get("floors") is Array or block.floors.size() != 4:
+			return prefix + ".floors: expected four floor counts"
+		for count in block.floors:
+			if not _integer(count, 1, 32):
+				return prefix + ".floors: expected integers in [1, 32]"
+	return ""
+
+
+static func _vehicle(car: Dictionary) -> String:
+	var issue := _fields(car, ["name"], ["paint", "stripe"])
+	return _ranges(car, VEHICLE_RANGES) if issue.is_empty() else issue
+
+
+static func _session(session: Dictionary, district: Dictionary) -> String:
+	var issue := _fields(session, ["district", "district_en"])
+	if not issue.is_empty():
+		return issue
+	if not _point(session.get("spawn"), district, true, 2.3):
+		return ".spawn: expected [x, y, z] on a road with room for the car"
+	var ramp: Dictionary = district.ramp
+	if (
+		absf(session.spawn[0] - ramp.x) < ramp.width / 2.0 + 2.3
+		and absf(session.spawn[2] - ramp.z) < ramp.length / 2.0 + 2.3
+	):
+		return ".spawn: keep the car clear of the ramp"
+	issue = _ranges(session, SESSION_RANGES)
+	if not issue.is_empty():
+		return issue
+	if session.run_speed < session.walk_speed:
+		return ".run_speed: must be at least walk_speed"
+	return ""
+
+
+static func _people_and_jobs(data: Dictionary) -> String:
+	var jobs := {}
+	for i in data.quests.size():
+		var path := "quests.json[%d]" % i
+		var job: Variant = data.quests[i]
+		if not job is Dictionary:
+			return path + ": expected an object"
+		var fields := ["id", "title", "description"]
+		if job.has("description_en"):
+			fields.append("description_en")
+		var issue := _fields(job, fields)
+		if not issue.is_empty():
+			return path + issue
+		if jobs.has(job.id):
+			return path + ".id: duplicate " + job.id
+		jobs[job.id] = true
+		if not job.get("trigger") is String or job.trigger != "arrive":
+			return path + ".trigger: expected arrive"
+		if not _point(job.get("target"), data.district, true):
+			return path + ".target: expected [x, y, z] on a road"
+		if not _integer(job.get("reward"), 0, 1000000):
+			return path + ".reward: expected a nonnegative integer up to 1000000"
+		if not _number(job.get("radius"), 0.5, 100):
+			return path + ".radius: expected a number in [0.5, 100]"
+	var people := {}
+	for i in data.npcs.size():
+		var path := "npcs.json[%d]" % i
+		var npc: Variant = data.npcs[i]
+		if not npc is Dictionary:
+			return path + ": expected an object"
+		var fields := ["id", "name", "persona", "quest_id", "greeting"]
+		if npc.has("greeting_en"):
+			fields.append("greeting_en")
+		var issue := _fields(npc, fields, ["color"])
+		if not issue.is_empty():
+			return path + issue
+		if people.has(npc.id):
+			return path + ".id: duplicate " + npc.id
+		people[npc.id] = true
+		if not jobs.has(npc.quest_id):
+			return path + ".quest_id: unknown quest " + npc.quest_id
+		if not _point(npc.get("position"), data.district, false):
+			return path + ".position: expected [x, y, z] within district limits"
+	return ""

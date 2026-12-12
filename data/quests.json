@@ -1,0 +1,42 @@
+[
+  {
+    "id": "first_brew",
+    "title": "燈塔早班",
+    "description": "把熱咖啡送到北岸燈塔前的路口。",
+    "description_en": "Deliver coffee to the north lighthouse junction.",
+    "trigger": "arrive",
+    "target": [3.6, 0, -236],
+    "radius": 9,
+    "reward": 120
+  },
+  {
+    "id": "contact_sheet",
+    "title": "港邊首展",
+    "description": "把照片送到西邊的港灣藝廊。",
+    "description_en": "Drop off the prints at Port Gallery in the west.",
+    "trigger": "arrive",
+    "target": [-120, 0, -13],
+    "radius": 9,
+    "reward": 80
+  },
+  {
+    "id": "kite_line",
+    "title": "趁風起",
+    "description": "把線軸帶去東邊的風箏俱樂部。",
+    "description_en": "Take the spools to Kite Club in the east.",
+    "trigger": "arrive",
+    "target": [120, 0, 13],
+    "radius": 9,
+    "reward": 140
+  },
+  {
+    "id": "airmail",
+    "title": "點歌回信",
+    "description": "把電台的回信送去南邊的棕櫚郵局。",
+    "description_en": "Take the letters to Palm Post in the south.",
+    "trigger": "arrive",
+    "target": [-13, 0, 120],
+    "radius": 9,
+    "reward": 100
+  }
+]

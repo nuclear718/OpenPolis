@@ -1,0 +1,32 @@
+[
+  {
+    "files": ["data/district.json", "data/session.json", "data/vehicle.json", "data/npcs.json", "data/quests.json"],
+    "author": "OpenPolis contributors",
+    "license": "CC0-1.0",
+    "source": "Original OpenPolis map, tuning, characters and delivery scripts",
+    "changes": "AI-assisted authoring in JSON, verified in engine. Fictional district without imported map data."
+  },
+  {
+    "files": ["assets/openpolis.svg", "docs/screenshots/sunport.png", "docs/screenshots/drive.png"],
+    "author": "OpenPolis contributors",
+    "license": "CC0-1.0",
+    "source": "Original vector emblem and captures from OpenPolis",
+    "changes": "AI-assisted SVG paths. Screenshots rendered in Godot from project code."
+  },
+  {
+    "files": ["assets/fonts/BarlowCondensed-BoldItalic.ttf"],
+    "author": "The Barlow Project Authors",
+    "license": "OFL-1.1",
+    "source": "https://github.com/google/fonts/tree/main/ofl/barlowcondensed",
+    "notice": "assets/fonts/Barlow-OFL.txt",
+    "changes": "Unmodified Bold Italic."
+  },
+  {
+    "files": ["assets/fonts/NotoSansTC-SemiBold.ttf"],
+    "author": "Adobe",
+    "license": "OFL-1.1",
+    "source": "https://github.com/google/fonts/tree/main/ofl/notosanstc",
+    "notice": "assets/fonts/Noto-OFL.txt",
+    "changes": "Static instance of NotoSansTC[wght].ttf at wght=600 via fontTools varLib.instancer --update-name-table."
+  }
+]

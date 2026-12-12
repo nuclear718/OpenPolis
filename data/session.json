@@ -1,0 +1,14 @@
+{
+  "district": "日光港",
+  "district_en": "SUNPORT",
+  "spawn": [3.6, 0, 15],
+  "heading_degrees": 0,
+  "interaction_radius": 7.5,
+  "walk_speed": 3.9,
+  "run_speed": 7.8,
+  "alert_seconds": 24,
+  "danger_speed_kph": 35,
+  "danger_radius": 5.5,
+  "witness_radius": 32,
+  "report_impact_mps": 7.5
+}

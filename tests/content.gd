@@ -1,0 +1,65 @@
+extends SceneTree
+
+const Content := preload("res://game/core/content.gd")
+
+var failures := 0
+var cases := 0
+
+
+func _initialize() -> void:
+	var data := Content.load_all()
+	if data.is_empty():
+		quit(1)
+		return
+	_check(Content.validate(data).is_empty(), "shipped content")
+	for file in Content.FILES:
+		var incomplete := data.duplicate()
+		incomplete.erase(file)
+		_check(Content.validate(incomplete).begins_with(file + ".json"), "missing " + file)
+
+	# Check field names as well as rejection so an author can locate the error.
+	_reject(data, ["district", "axes", 2], -160, "axes[2]")
+	_reject(data, ["district", "axes", 4], 250, "axes")
+	_reject(data, ["district", "blocks", 3, "cell"], [0, 0], "blocks[3].cell")
+	_reject(data, ["district", "blocks", 0, "floors"], [2, 3.5, 2, 1], "blocks[0].floors")
+	_reject(data, ["district", "blocks", 0, "corner"], 4, "blocks[0].corner")
+	_reject(data, ["district", "blocks", 1, "wall"], "#k7k7k7", "blocks[1].wall")
+	_reject(data, ["district", "ramp", "x"], 40, "ramp")
+	_reject(data, ["district", "ramp", "width"], "6", "ramp.width")
+	_reject(data, ["session", "spawn"], [3, "0", 10], "spawn")
+	_reject(data, ["session", "spawn"], [data.district.ramp.x, 0, data.district.ramp.z], "spawn")
+	_reject(data, ["session", "run_speed"], 1, "run_speed")
+	_reject(data, ["session", "witness_radius"], INF, "witness_radius")
+	_reject(data, ["vehicle", "drive", "top_speed_kph"], 0, "drive.top_speed_kph")
+	_reject(data, ["vehicle", "steering", "speed_falloff"], NAN, "steering.speed_falloff")
+	_reject(data, ["vehicle", "suspension"], null, "suspension")
+	_reject(data, ["quests", 0, "target"], [60, 0, -60], "target")
+	_reject(data, ["quests", 0, "trigger"], "unknown", "trigger")
+	_reject(data, ["quests", 0, "trigger"], [], "trigger")
+	_reject(data, ["quests", 0, "reward"], -10, "reward")
+	_reject(data, ["quests", 1, "id"], data.quests[0].id, "id")
+	_reject(data, ["npcs", 0, "position"], [7, 3], "position")
+	_reject(data, ["npcs", 0, "position"], [0, 0, 20000], "position")
+	_reject(data, ["npcs", 0, "quest_id"], "_missing", "quest_id")
+	_reject(data, ["npcs", 1, "id"], data.npcs[0].id, "id")
+	_reject(data, ["npcs", 0, "persona"], " ", "persona")
+	_reject(data, ["npcs", 0], false, "[0]")
+	print("Content tests: %d cases, %d failures" % [cases, failures])
+	quit(1 if failures else 0)
+
+
+func _reject(data: Dictionary, path: Array, bad_value: Variant, field: String) -> void:
+	var altered := data.duplicate(true)
+	var parent: Variant = altered
+	for key in path.slice(0, -1):
+		parent = parent[key]
+	parent[path.back()] = bad_value
+	var issue := Content.validate(altered)
+	_check(issue.begins_with(path[0] + ".json") and issue.contains(field), str(path) + " got " + issue)
+
+
+func _check(ok: bool, label: String) -> void:
+	cases += 1
+	if not ok:
+		failures += 1
+		push_error(label)

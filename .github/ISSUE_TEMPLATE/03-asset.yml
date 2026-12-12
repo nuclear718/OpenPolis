@@ -1,0 +1,46 @@
+name: 素材提案
+description: 先核對模型、貼圖、聲音、字型或資料的來源與授權。
+title: "[素材] "
+body:
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 素材與使用情境
+      description: 列出用途、預計路徑、格式、大小和遊戲內的檢查方式。
+    validations:
+      required: true
+  - type: textarea
+    id: origin
+    attributes:
+      label: 原作者與來源
+      description: 自製請寫創作流程。第三方素材請逐項提供作者、作品名稱、原始網址、授權證明與署名文字。
+    validations:
+      required: true
+  - type: dropdown
+    id: license
+    attributes:
+      label: 適用的授權或公眾領域宣告
+      multiple: true
+      options:
+        - 原創內容採 CC0-1.0
+        - 第三方素材採 CC0-1.0
+        - 第三方素材採 CC BY 4.0
+        - 第三方字型採 OFL-1.1
+    validations:
+      required: true
+  - type: textarea
+    id: changes
+    attributes:
+      label: 修改紀錄與 AI 使用情形
+      description: 說明修改內容、使用的工具、輸入素材權利與人工檢查方式。未修改或未使用 AI 時請註明。
+    validations:
+      required: true
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: 權利確認
+      options:
+        - label: 我有權依上列條款提交這些素材。如涉及可識別的人像或聲音，已取得當事人同意。
+          required: true
+        - label: 我會在 PR 補齊 assets/manifest.json 的來源、授權與署名資料。
+          required: true

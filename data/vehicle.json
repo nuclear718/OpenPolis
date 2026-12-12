@@ -1,0 +1,30 @@
+{
+  "name": "Sol 07",
+  "paint": "#fa522b",
+  "stripe": "#ffefc6",
+  "mass_kg": 1140,
+  "drive": {
+    "top_speed_kph": 150,
+    "reverse_speed_kph": 40,
+    "acceleration": 9.2,
+    "braking": 14.5,
+    "coast_deceleration": 1.2,
+    "handbrake_deceleration": 5.0
+  },
+  "steering": {
+    "lock_degrees": 36,
+    "response": 4.7,
+    "speed_falloff": 11.5,
+    "grip": 18.5,
+    "corner_response": 16.0,
+    "slide_grip": 3.1,
+    "slide_recovery": 3.7,
+    "yaw_assist": 12.0
+  },
+  "suspension": {
+    "ride_height": 0.60,
+    "travel": 0.19,
+    "spring_rate": 36500,
+    "damping": 3900
+  }
+}

@@ -1,0 +1,30 @@
+name: 錯誤回報
+description: 提供環境與最短重現步驟，協助定位問題。
+title: "[錯誤] "
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: 執行環境
+      description: 請提供版本或 commit、作業系統、Godot 版本或下載包名稱。畫面問題請附 GPU 型號。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 如何重現？
+      description: 從啟動遊戲開始，依序列出位置、操作、發生頻率與是否開啟連線 AI。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 預期與實際結果
+      description: 若有可供比對的正常版本，也請附上版本號。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截圖、錄影或錯誤訊息
+      description: 貼上前請移除金鑰、個人資料和私人對話。

@@ -1,0 +1,30 @@
+name: 功能提案
+description: 在動工前討論玩法、技術設計和驗收方式。
+title: "[提案] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        請先搜尋既有提案。等維護者在此明確同意設計與範圍後再開始實作。
+  - type: textarea
+    id: experience
+    attributes:
+      label: 玩家或貢獻者遇到什麼問題？
+      description: 描述一個具體情境，以及你期望的體驗。
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: 最小可行改動
+      description: 對照 ARCHITECTURE.md，列出會影響的模組、資料檔、相容性與本次不做的部分。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 如何驗收？
+      description: 提供可重現的操作、預期結果與必要的回歸測試。
+      placeholder: 從出生點按下哪些鍵？畫面或遊戲狀態應有什麼變化？
+    validations:
+      required: true

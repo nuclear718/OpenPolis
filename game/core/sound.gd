@@ -1,0 +1,93 @@
+extends Node
+## Small deterministic mono PCM loops, no sampled audio or external files.
+
+const RATE := 22050
+var _engine: AudioStreamPlayer
+var _skid: AudioStreamPlayer
+var _thump: AudioStreamPlayer
+var _bell: AudioStreamPlayer
+var _wind: AudioStreamPlayer
+var _voices := PackedStringArray()
+
+func _ready() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_engine = _voice("motor", true)
+	_wind = _voice("wind", true)
+	_skid = _voice("skid", true)
+	_thump = _voice("impact", false)
+	_bell = _voice("bell", false)
+	if OS.get_environment("OPENPOLIS_TTS") == "1" and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		_voices = DisplayServer.tts_get_voices_for_language("zh")
+
+func _voice(kind: String, looped: bool) -> AudioStreamPlayer:
+	var pcm := PackedByteArray()
+	pcm.resize(RATE * 2)
+	var rand := RandomNumberGenerator.new()
+	rand.seed = 752
+	var filtered := 0.0
+	for i in RATE:
+		var t := float(i) / RATE
+		var noise := rand.randf_range(-1.0, 1.0)
+		filtered = lerpf(filtered, noise, .12)
+		var wave := 0.0
+		match kind:
+			"motor":
+				var p := TAU * 41.0 * t + .15 * sin(TAU * 3 * t)
+				wave = .46 * sin(p) + .35 * sin(p*2) + .12 * sin(p*4) + .18 * filtered
+			"wind":
+				wave = filtered
+			"skid":
+				wave = .24 * sin(TAU*1200*t + sin(TAU*33*t)*2) + filtered + noise*.13
+			"impact":
+				wave = (.6 * sin(TAU * (108.0 - 110.0*t) * t) + filtered + .18*noise) * exp(-12.0*t)
+			"bell":
+				var note := 659.25 if t < .14 else 987.77
+				var stamp := t if t < .14 else t - .14
+				wave = sin(TAU * note * stamp) * exp(-6.0*stamp) * minf(1.0, stamp*90.0)
+		pcm.encode_s16(i * 2, clampi(roundi(30000 * wave), -32767, 32767))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.data = pcm
+	if looped:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = RATE
+	var speaker := AudioStreamPlayer.new()
+	add_child(speaker)
+	speaker.stream = stream
+	if looped:
+		speaker.volume_db = -65
+		speaker.play()
+	return speaker
+
+func update(speed: float, power: float, slip: float, driving: bool, dt: float) -> void:
+	if not _engine:
+		return
+	var gear := mini(floori(speed / 36.0), 4)
+	var rpm := 1.0 + speed * .035 - gear*.71 + absf(power)*.18
+	_engine.pitch_scale = lerpf(_engine.pitch_scale, rpm, 1.0 - exp(-10.0*dt))
+	_engine.volume_db = -21.0 + 6.0 * absf(power) if driving else -70.0
+	_wind.volume_db = lerpf(-54, -14, smoothstep(5, 130, speed))
+	_skid.volume_db = lerpf(-65, -18, slip)
+
+func impact(strength: float) -> void:
+	if _thump:
+		_thump.volume_db = clampf(strength - 21, -18, -5)
+		_thump.play()
+
+func complete() -> void:
+	if _bell:
+		_bell.volume_db = -14
+		_bell.play()
+
+func speak(reply: String) -> void:
+	if not _voices.is_empty():
+		DisplayServer.tts_speak(reply, _voices[0], 65, 1.0, 1.0, 0, true)
+
+func stop_all() -> void:
+	for player: AudioStreamPlayer in get_children():
+		player.stop()
+		player.stream = null
+	if not _voices.is_empty():
+		DisplayServer.tts_stop()

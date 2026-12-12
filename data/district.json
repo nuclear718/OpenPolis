@@ -1,0 +1,25 @@
+{
+  "seed": 9020,
+  "axes": [-240, -120, 0, 120, 240],
+  "road_width": 16,
+  "sidewalk_width": 4,
+  "ramp": { "x": 3.6, "z": -60, "width": 6, "length": 12, "height": 3 },
+  "blocks": [
+    { "cell": [0, 0], "sign": "DRY DOCK",     "corner": 0, "style": "market", "floors": [2, 3, 2, 1], "wall": "#dde6df", "accent": "#297799" },
+    { "cell": [1, 0], "sign": "NORTH QUAY",   "corner": 1, "style": "hotel",  "floors": [4, 8, 2, 5], "wall": "#efebd8", "accent": "#e87854" },
+    { "cell": [2, 0], "sign": "PORT 03",      "corner": 2, "style": "studio", "floors": [3, 3, 4, 2], "wall": "#c2e7df", "accent": "#21798a" },
+    { "cell": [3, 0], "sign": "THE BUOY",     "corner": 0, "style": "market", "floors": [2, 4, 1, 2], "wall": "#f2d39b", "accent": "#d24d42" },
+    { "cell": [0, 1], "sign": "PORT GALLERY", "corner": 0, "style": "studio", "floors": [3, 8, 3, 4], "wall": "#f0e5d2", "accent": "#cf4d4e" },
+    { "cell": [1, 1], "sign": "TIDE MARKET",  "corner": 0, "style": "market", "floors": [2, 4, 3, 2], "wall": "#faedcf", "accent": "#13867c" },
+    { "cell": [2, 1], "sign": "SOL HOTEL",    "corner": 3, "style": "hotel",  "floors": [3, 5, 3, 8], "wall": "#fff0d9", "accent": "#f29039" },
+    { "cell": [3, 1], "sign": "BAY STUDIO",   "corner": 3, "style": "flats",  "floors": [3, 7, 4, 5], "wall": "#b8d7e1", "accent": "#4167a7" },
+    { "cell": [0, 2], "sign": "HARBOUR INN",  "corner": 1, "style": "hotel",  "floors": [3, 6, 4, 3], "wall": "#ffebc7", "accent": "#ca5437" },
+    { "cell": [1, 2], "sign": "WAVE RADIO",   "corner": 1, "style": "studio", "floors": [3, 5, 4, 4], "wall": "#e5ebf1", "accent": "#4167b4" },
+    { "cell": [2, 2], "sign": "CORAL CAFE",   "corner": 2, "style": "market", "floors": [3, 3, 2, 4], "wall": "#f4d9b0", "accent": "#e15449" },
+    { "cell": [3, 2], "sign": "KITE CLUB",    "corner": 2, "style": "market", "floors": [3, 2, 2, 4], "wall": "#f9eccd", "accent": "#24978a" },
+    { "cell": [0, 3], "sign": "MARINA",       "corner": 1, "style": "market", "floors": [2, 2, 3, 2], "wall": "#f5d6be", "accent": "#35798c" },
+    { "cell": [1, 3], "sign": "PALM POST",    "corner": 1, "style": "flats",  "floors": [4, 3, 7, 3], "wall": "#f3e1c6", "accent": "#df633a" },
+    { "cell": [2, 3], "sign": "TERRACE",      "corner": 2, "style": "flats",  "floors": [2, 5, 6, 3], "wall": "#c9e9d6", "accent": "#388574" },
+    { "cell": [3, 3], "sign": "SOUTH PIER",   "corner": 3, "style": "studio", "floors": [4, 3, 6, 3], "wall": "#efe6db", "accent": "#317eaf" }
+  ]
+}

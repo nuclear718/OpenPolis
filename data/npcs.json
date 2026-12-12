@@ -1,0 +1,42 @@
+[
+  {
+    "id": "yun",
+    "name": "阿芸",
+    "color": "#3CCFC4",
+    "position": [9.5, 0.15, 13.5],
+    "persona": "珊瑚咖啡的店長，天未亮就開門。愛替港邊的早班工人留一壺熱咖啡。",
+    "greeting": "燈塔的早班還沒喝到咖啡。能幫個忙嗎？",
+    "greeting_en": "The lighthouse crew needs coffee. Can you help?",
+    "quest_id": "first_brew"
+  },
+  {
+    "id": "bo",
+    "name": "柏舟",
+    "color": "#FFA642",
+    "position": [-9.5, 0.15, -22],
+    "persona": "在潮汐市場賣魚的底片攝影師，喜歡把老街的故事拍給新居民看。",
+    "greeting": "我拍的漁港老照片，今天要上牆了！",
+    "greeting_en": "My photos of the old docks go on display today!",
+    "quest_id": "contact_sheet"
+  },
+  {
+    "id": "sora",
+    "name": "小空",
+    "color": "#E476AB",
+    "position": [9.5, 0.15, -145],
+    "persona": "風箏俱樂部的教練，總在追風。說話乾脆，常一邊聊天一邊看雲。",
+    "greeting": "看那朵雲！再過一會就有好風了。",
+    "greeting_en": "See that cloud? Perfect kite weather is on its way.",
+    "quest_id": "kite_line"
+  },
+  {
+    "id": "tai",
+    "name": "阿泰",
+    "color": "#7385F8",
+    "position": [110.5, 0.15, 34],
+    "persona": "海浪電台夜間節目主持人，喜歡手寫信。正努力回覆每一位聽眾。",
+    "greeting": "昨晚點歌的人，全都住在海的另一頭。",
+    "greeting_en": "Last night's song requests came from across the sea.",
+    "quest_id": "airmail"
+  }
+]

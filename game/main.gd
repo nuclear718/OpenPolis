@@ -1,0 +1,373 @@
+extends Node3D
+## Composition root and single writer for simulation state.
+
+const Content := preload("res://game/core/content.gd")
+const Commands := preload("res://game/core/commands.gd")
+const Person := preload("res://game/actors/pedestrian.gd")
+const Dashboard := preload("res://game/ui/hud.gd")
+const STOPPED := 3.0
+
+var car := preload("res://game/vehicle/car.gd").new()
+var district := preload("res://game/world/district.gd").new()
+var camera := preload("res://game/core/chase_camera.gd").new()
+var director := preload("res://game/ai/director.gd").new()
+var deliveries := preload("res://game/core/deliveries.gd").new()
+var sound := preload("res://game/core/sound.gd").new()
+var hud := Dashboard.new()
+var player := Person.new()
+var people := {}
+var driving := true
+var companion: Person
+var alert := 0.0
+var settings: Dictionary
+var _model: Dictionary
+var _spawn: Vector3
+var _heading: float
+var _pending: Array[String] = []
+var _crash := 0.0
+
+func _ready() -> void:
+	var data := Content.load_all()
+	if data.is_empty():
+		get_tree().quit(1)
+		return
+	settings = data.session
+	_model = data.vehicle
+	_spawn = _vector(settings.spawn)
+	_heading = deg_to_rad(settings.heading_degrees)
+	Commands.install()
+	add_child(preload("res://game/world/daylight.gd").new())
+	add_child(district)
+	district.build(data.district)
+	add_child(car)
+	car.setup(_model)
+	car.impact.connect(func(strength: float): _crash = maxf(_crash, strength))
+	add_child(player)
+	player.setup({"id":"player", "color":"#ff7040"}, _spawn, 0)
+	for profile in data.npcs:
+		var person := Person.new()
+		add_child(person)
+		person.setup(profile, _vector(profile.position), people.size()+1)
+		people[profile.id] = person
+	add_child(director)
+	director.setup(data.npcs, data.quests)
+	director.decided.connect(_apply_decision)
+	add_child(deliveries)
+	deliveries.setup(data.quests)
+	deliveries.completed.connect(_complete)
+	add_child(camera)
+	add_child(sound)
+	get_tree().auto_accept_quit = false
+	var overlay := CanvasLayer.new()
+	add_child(overlay)
+	overlay.add_child(hud)
+	hud.process_mode = Node.PROCESS_MODE_ALWAYS
+	hud.setup(data.district)
+	hud.submitted.connect(func(id: String, line: String): _ask(people[id], "chat", line))
+	_recover()
+
+func _input(event: InputEvent) -> void:
+	if hud.chat.visible:
+		if event.is_action_pressed("pause"):
+			hud.end_chat()
+			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		camera.orbit(event.relative)
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.is_action_pressed("pause"):
+		if hud.help or hud.show_map:
+			hud.help = false
+			hud.show_map = false
+		else:
+			hud.set_paused(true)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("help"):
+		hud.help = not hud.help
+		hud.show_map = false
+		hud.visible = true
+	elif event.is_action_pressed("map"):
+		hud.show_map = not hud.show_map
+		hud.help = false
+		hud.visible = true
+	elif event.is_action_pressed("hide_ui") and not (hud.help or hud.show_map):
+		hud.visible = not hud.visible
+	elif not hud.help and not hud.show_map:
+		for action in ["enter","recover","job","ride","talk"]:
+			if event.is_action_pressed(action):
+				_pending.append(action)
+
+func _physics_process(dt: float) -> void:
+	for action in _pending:
+		perform(action)
+	_pending.clear()
+	var blocked := hud.chat.visible or hud.help or hud.show_map
+	var command := Commands.sample(driving, blocked)
+	car.set_command(command)
+	if not driving:
+		var move := Vector3(command.steer, 0, -command.throttle).normalized().rotated(Vector3.UP, camera.yaw)
+		player.step(move * (settings.run_speed if command.run else settings.walk_speed), dt)
+	if car.position.y < -5.0 or (not driving and player.position.y < -5.0):
+		_recover()
+	alert = maxf(0.0, alert-dt)
+	_update_people(dt)
+	var at := focus()
+	deliveries.check(at)
+	var speed := car.speed_kph() if driving else 0.0
+	var facing := car.global_basis.z
+	if Vector2(facing.x,facing.z).length() > .3:
+		_heading = atan2(facing.x, facing.z)
+	camera.follow(at, _heading, speed, driving, not blocked and Input.is_action_pressed("look_back"), dt)
+	if not driving:
+		player.set_close_view(camera.global_position.distance_to(at+Vector3.UP*1.4) < .72)
+	sound.update(speed, command.throttle, car.slip_amount(), driving, dt)
+	hud.present(snapshot(), dt)
+
+func focus() -> Vector3:
+	return car.position if driving else player.position
+
+func closest() -> Person:
+	var nearest: Person
+	var best: float = settings.interaction_radius
+	for person: Person in people.values():
+		if not person.visible:
+			continue
+		var distance := person.position.distance_to(focus())
+		if distance <= best:
+			nearest = person
+			best = distance
+	return nearest
+
+func perform(action: String) -> void:
+	if action == "recover":
+		_recover()
+		return
+	if car.speed_kph() > STOPPED and driving:
+		hud.notify("請先停穩車輛。")
+		return
+	if action == "enter":
+		_toggle_car()
+		return
+	if action == "ride" and companion:
+		_leave()
+		return
+	var person := closest()
+	if not person:
+		hud.notify("靠近地圖上的彩色圓點，就能與居民互動。")
+		return
+	match action:
+		"talk":
+			hud.start_chat(person.profile)
+		"ride":
+			_ask(person, "ask_ride")
+		"job":
+			_ask(person, "ask_job")
+
+func _recover() -> void:
+	for id in people:
+		director.cancel(id)
+	_heading = deg_to_rad(settings.heading_degrees)
+	car.reset_to(_spawn, _heading)
+	player.board(true)
+	driving = true
+	if companion:
+		_seat()
+	camera.snap(car.position, _heading)
+	car.set_command({"occupied": true})
+	_crash = 0
+
+func _toggle_car() -> void:
+	if driving:
+		var floor_spot := _exit_spot(-1)
+		if not floor_spot.is_finite() or car.is_overturned():
+			hud.notify("車門受阻，請先移車或按 R 回到起點。")
+			return
+		player.board(false, floor_spot)
+		player.rotation.y = _heading
+		driving = false
+	elif player.position.distance_to(car.position) < 3.8 and car.speed_kph() <= STOPPED:
+		player.board(true)
+		driving = true
+		camera.snap(car.position, _heading)
+	else:
+		hud.notify("靠近停妥的車輛再上車。")
+
+func _exit_spot(side: int) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	for sign_x in [side, -side]:
+		var spot: Vector3 = car.position + car.global_basis.x * (2.1 * sign_x)
+		var floor_ray := PhysicsRayQueryParameters3D.create(spot+Vector3.UP, spot-Vector3.UP*2.6, 1)
+		var hit := space.intersect_ray(floor_ray)
+		if hit.is_empty() or hit.normal.y < .8:
+			continue
+		var ground: Vector3 = hit.position + Vector3.UP*.05
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = .36
+		capsule.height = 1.84
+		var test := PhysicsShapeQueryParameters3D.new()
+		test.shape = capsule
+		test.transform.origin = ground + Vector3.UP*.93
+		test.collision_mask = 7
+		if space.intersect_shape(test, 1).is_empty():
+			return ground
+	return Vector3.INF
+
+func _ask(person: Person, event: String, line := "") -> void:
+	if person.position.distance_to(focus()) > settings.interaction_radius:
+		hud.notify("對方已經走遠了。")
+		return
+	if event == "ask_job" and deliveries.done.has(person.profile.quest_id):
+		hud.notify("這份委託已完成，去找下一位居民吧。")
+		return
+	if event == "ask_job" and not deliveries.active.is_empty():
+		hud.notify("先完成手上的委託吧。")
+		return
+	hud.notify(person.profile.name + " 正在想…", Dashboard.FAINT, 8.2)
+	director.request(person.profile.id, event, line, {})
+
+func _apply_decision(id: String, action: String, payload: Dictionary) -> void:
+	var person: Person = people[id]
+	if not person.visible:
+		return
+	if action not in ["report","flee"] and (
+		person.position.distance_to(focus()) > settings.interaction_radius
+		or (driving and car.speed_kph() > STOPPED)
+	):
+		hud.notify("已離開交談範圍。")
+		return
+	match action:
+		"report", "flee":
+			if action == "report":
+				alert = settings.alert_seconds
+			if person == companion:
+				companion = null
+			person.react(action, car.position)
+		"follow":
+			if companion and companion != person:
+				hud.notify("副駕已經有人了。")
+				return
+			companion = person
+			person.mode = "follow"
+		"offer_quest":
+			if deliveries.done.has(payload.quest_id):
+				hud.notify("這份委託已完成，去找下一位居民吧。")
+				return
+			if not deliveries.accept(payload.quest_id):
+				hud.notify("先完成手上的委託吧。")
+				return
+	hud.notify("%s  ｜  %s" % [person.profile.name, payload.say], Dashboard.SNOW, 4.5)
+	sound.speak(payload.say)
+
+func _seat() -> void:
+	companion.board(true)
+	car.set_passenger(true)
+
+func _leave() -> void:
+	if not companion.visible:
+		var exit := _exit_spot(1)
+		if not exit.is_finite() or car.speed_kph() > STOPPED:
+			hud.notify("停在有空間的地方，讓乘客下車。")
+			return
+		companion.board(false, exit)
+		car.set_passenger(false)
+	companion.mode = "idle"
+	companion.home = companion.position
+	hud.notify(companion.profile.name + "  ｜  謝謝你，路上小心！")
+	companion = null
+
+func _update_people(dt: float) -> void:
+	if _crash > 0.0:
+		camera.bump(_crash)
+		sound.impact(_crash)
+	for person: Person in people.values():
+		if not person.visible:
+			continue
+		var distance := person.position.distance_to(car.position)
+		if person.cooldown <= 0 and person != companion:
+			if _crash >= settings.report_impact_mps and distance < settings.witness_radius:
+				director.request(person.profile.id, "witness", "", {})
+			elif distance < settings.danger_radius and car.speed_kph() > settings.danger_speed_kph:
+				director.request(person.profile.id, "danger", "", {})
+		person.behave(focus(), dt)
+		if person == companion and driving:
+			if distance < 2.3 and car.speed_kph() <= STOPPED:
+				_seat()
+			elif distance > 24:
+				person.mode = "idle"
+				companion = null
+				hud.notify("開得太遠了，同行者沒趕上。")
+	_crash = 0.0
+
+func _complete(title: String, reward: int) -> void:
+	var label := "全區送達" if deliveries.done.size() == people.size() else "委託完成"
+	hud.notify("%s   /   %s     + $%d" % [label, title, reward], Dashboard.GOLD, 4.2)
+	sound.complete()
+
+func _hints(person: Person) -> Array:
+	if driving and car.is_overturned():
+		return [["R","翻正並回到起點"]]
+	if driving and car.speed_kph() > STOPPED:
+		return [["S","煞車"],["Space","甩尾"],["C","後視"],["R","重置"]]
+	var hints := []
+	if driving or player.position.distance_to(car.position) < 3.8:
+		hints.append(["E","下車" if driving else "上車"])
+	if person:
+		hints.append(["F","與%s交談" % person.profile.name])
+		if deliveries.active.is_empty() and not deliveries.done.has(person.profile.quest_id):
+			hints.append(["Q","接委託"])
+	if companion or person:
+		hints.append(["G","結束同行" if companion else "邀請同行"])
+	if driving:
+		hints.append(["W","加速"])
+	if hints.is_empty():
+		hints.append(["R","回到車上"])
+	return hints
+
+func snapshot() -> Dictionary:
+	var dots := []
+	var markers := []
+	for person: Person in people.values():
+		if not person.visible:
+			continue
+		var point := person.position + Vector3.UP * 2.25
+		var color := Color.html(person.profile.color)
+		dots.append({"position": _xz(point), "color": color, "label": person.profile.name})
+		if person.position.distance_to(focus()) < 30 and not camera.is_position_behind(point):
+			markers.append({"screen": camera.unproject_position(point), "job":false,
+				"label":person.profile.name, "color":color})
+	if not deliveries.active.is_empty():
+		var point := deliveries.target + Vector3.UP * 4.2
+		if not camera.is_position_behind(point):
+			markers.append({"screen":camera.unproject_position(point), "job":true})
+	var speed := car.speed_kph()
+	var gear := "N" if speed < .9 else ("R" if car.linear_velocity.dot(car.global_basis.z)>0 else "D")
+	if car.slip_amount() > .5:
+		gear = "DRIFT"
+	var rider := ""
+	if companion:
+		rider = companion.profile.name + ("  /  同行中" if companion.visible else "  /  已上車")
+	return {
+		"district":settings.district, "district_en":settings.district_en,
+		"money":deliveries.balance, "completed":deliveries.done.size(), "total":people.size(), "alert":alert, "ai":director.mode_label(),
+		"driving":driving, "speed":speed, "gear":gear, "limit":_model.drive.top_speed_kph,
+		"model":_model.name, "pos":_xz(focus()), "car_pos":_xz(car.position),
+		"yaw":_heading if driving else player.rotation.y, "companion":rider,
+		"dots":dots, "markers":markers, "hints":_hints(closest()),
+		"job":deliveries.active.get("title",""), "target":_xz(deliveries.target),
+		"brief":deliveries.active.get("description",""), "distance":focus().distance_to(deliveries.target)
+	}
+
+static func _vector(values: Array) -> Vector3:
+	return Vector3(values[0], values[1], values[2])
+
+static func _xz(at: Vector3) -> Vector2:
+	return Vector2(at.x,at.z)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
+		set_physics_process(false)
+		sound.stop_all()
+		# Allow the mixer to release active loops before destroying their resources.
+		await get_tree().create_timer(.12, true).timeout
+		get_tree().quit()
