@@ -2,7 +2,8 @@ extends RefCounted
 ## Validate all files and cross-file references before the scene builds anything.
 
 const Language := preload("res://game/core/language.gd")
-const FILES := ["district", "session", "vehicle", "quests", "npcs", "crowd"]
+const Route := preload("res://game/traffic/routes.gd")
+const FILES := ["district", "session", "vehicle", "quests", "npcs", "crowd", "traffic"]
 const VEHICLE_RANGES := {
 	"mass_kg": [100, 10000],
 	"drive": {
@@ -68,7 +69,74 @@ static func validate(data: Dictionary) -> String:
 	issue = _crowd(data.crowd)
 	if not issue.is_empty():
 		return "crowd.json" + issue
+	issue = _traffic(data.traffic, data.district)
+	if not issue.is_empty():
+		return "traffic.json" + issue
 	return _people_and_jobs(data)
+
+
+static func _traffic(t: Dictionary, district: Dictionary) -> String:
+	var issue := _ranges(t, {
+		"lane_offset":[1.8, district.road_width * .5 - 1.5],
+		"signals":{"green":[4,90], "amber":[1,8], "clearance":[.5,10]},
+		"impact":{"scuff":[.5,10], "total":[2,60]},
+	})
+	if not issue.is_empty():
+		return issue
+	if t.impact.total <= t.impact.scuff:
+		return ".impact.total: must exceed scuff"
+	issue = _translated(t, ["horn"])
+	if not issue.is_empty():
+		return issue
+	if not t.get("notices") is Dictionary:
+		return ".notices: expected localized vehicle conditions"
+	issue = _translated(t.notices, ["scuffed", "dented", "crippled", "wrecked"])
+	if not issue.is_empty():
+		return ".notices" + issue
+	if not t.get("models") is Dictionary:
+		return ".models: expected vehicle profiles"
+	for kind in t.models:
+		var spec: Variant = t.models[kind]
+		var prefix := ".models." + str(kind)
+		if kind not in ["sedan", "taxi", "van", "bus"] or not spec is Dictionary:
+			return prefix + ": unknown model or invalid profile"
+		issue = _ranges(spec, {"length":[3.8,10], "height":[1.25,3.6], "width":[1.6,2.6],
+			"mass_kg":[600,12000], "acceleration":[.5,6]})
+		if not issue.is_empty():
+			return prefix + issue
+		if not spec.get("colors") is Array or spec.colors.is_empty():
+			return prefix + ".colors: expected a palette"
+		for color in spec.colors:
+			if not _fields({"paint":color}, [], ["paint"]).is_empty():
+				return prefix + ".colors: expected #RRGGBB"
+	if not t.get("routes") is Array or t.routes.size() > 48:
+		return ".routes: expected up to 48 circuits"
+	var starts: Array[Vector3] = []
+	for i in t.routes.size():
+		var loop: Variant = t.routes[i]
+		var path := ".routes[%d]" % i
+		if not loop is Dictionary or not loop.get("corners") is Array or not Route.valid(
+				district.axes, t.lane_offset, loop.corners, district.road_width):
+			return path + ".corners: expected a connected circuit on the district grid"
+		var route := Route.new()
+		route.build(district.axes, t.lane_offset, loop.corners, district.road_width)
+		if not loop.get("vehicles") is Array:
+			return path + ".vehicles: expected vehicle list"
+		for j in loop.vehicles.size():
+			var entry: Variant = loop.vehicles[j]
+			var index := path + ".vehicles[%d]" % j
+			if not entry is Array or entry.size() != 3 or not entry[0] is String or not t.models.has(entry[0]):
+				return index + ": expected [model, metres, km/h]"
+			if not _number(entry[1], 0., route.length) or not _number(entry[2], 8., 60.):
+				return index + ": check distance around circuit and speed (8–60 km/h)"
+			var point: Vector3 = route.sample(entry[1]).position
+			for other in starts:
+				if point.distance_squared_to(other) < 36.:
+					return index + ": overlapping traffic spawns"
+			starts.append(point)
+			if starts.size() > 48:
+				return index + ": limit traffic to 48 vehicles"
+	return ""
 
 
 static func _crowd(c: Dictionary) -> String:

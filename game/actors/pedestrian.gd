@@ -24,7 +24,7 @@ func setup(data: Dictionary, origin: Vector3, style: int) -> void:
 	home = origin
 	collision_layer = 4
 	# NPCs dodge cars. They must never pin or launch the rigid body.
-	collision_mask = 3 if style == 0 else 1
+	collision_mask = (3 if style == 0 else 1) | 8
 	floor_snap_length = 0.28
 	wall_min_slide_angle = 0.05
 	var capsule := CapsuleShape3D.new()

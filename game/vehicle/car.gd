@@ -24,6 +24,8 @@ var _turn := 0.0
 var _slide := 0.0
 var _slip := 0.0
 var _previous_velocity := Vector3.ZERO
+var _prior := Vector3.ZERO
+var _velocity_frame := -1
 var _cooldown := 0.0
 
 
@@ -33,7 +35,7 @@ func setup(config: Dictionary) -> void:
 	_steering = config.steering
 	_suspension = config.suspension
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | 8
 	continuous_cd = true
 	can_sleep = false
 	max_contacts_reported = 6
@@ -87,6 +89,8 @@ func reset_to(ground: Vector3, heading: float) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_previous_velocity = Vector3.ZERO
+	_prior = Vector3.ZERO
+	_velocity_frame = -1
 	_turn = 0.0
 	_slide = 0.0
 	_slip = 0.0
@@ -195,7 +199,14 @@ func _acceleration(speed: float, brake: bool, dt: float) -> float:
 func _report_collision(state: PhysicsDirectBodyState3D) -> void:
 	_cooldown -= state.step
 	var delta_v := (_previous_velocity - state.linear_velocity).length()
+	_prior = _previous_velocity
+	_velocity_frame = Engine.get_physics_frames()
 	_previous_velocity = state.linear_velocity
 	if state.get_contact_count() > 0 and delta_v > 2.5 and _cooldown <= 0:
 		impact.emit(delta_v)
 		_cooldown = 0.32
+
+
+func approach_velocity() -> Vector3:
+	# Traffic may query us on either side of this tick's Jolt callback.
+	return _prior if _velocity_frame == Engine.get_physics_frames() else _previous_velocity

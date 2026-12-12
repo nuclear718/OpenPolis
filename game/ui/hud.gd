@@ -289,6 +289,7 @@ func _guide() -> void:
 		["Space  /  Shift","guide.drift"],
 		[language.line("guide.mouse"),"guide.view"],
 		["E  /  R","guide.car"],
+		["B","guide.horn"],
 		["F  /  Q","guide.chat"],
 		["G","guide.ride"],
 		["Tab  /  F2","guide.map"],
@@ -298,12 +299,12 @@ func _guide() -> void:
 	if state.can_switch:
 		controls.append(["F3", "guide.graphics"])
 	for i in controls.size():
-		var pos := o+Vector2(43, 111+i*42)
+		var pos := o+Vector2(43, 105+i*38)
 		_text(pos, controls[i][0], 19, GOLD)
 		_text(pos+Vector2(247,0), language.line(controls[i][1]), 19)
 	_center(o+Vector2(611,447),Language.NAMES[language.code],18,SEA)
 	if state.can_switch:
-		_center(o+Vector2(611,489),state.graphics,18,SEA)
+		_center(o+Vector2(611,485),state.graphics,18,SEA)
 	draw_line(o+Vector2(42,521),o+Vector2(688,521),Color("335362"),1)
 	_text(o+Vector2(42,556),"OpenPolis  0.1     /     © 2026 LiberaNt LLC     /     Godot Engine",16,FAINT)
 	_text(o+Vector2(42,581),"godotengine.org/license    ·    Barlow Condensed  +  Noto Sans TC / JP  (OFL)",14,FAINT)

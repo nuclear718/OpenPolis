@@ -57,6 +57,17 @@ func _initialize() -> void:
 	_reject(data, ["crowd", "run_speed"], .5, "run_speed")
 	_reject(data, ["crowd", "fatal_speed"], data.crowd.injury_speed, "fatal_speed")
 	_reject(data, ["crowd", "injured", "zh_TW"], "", "injured.zh_TW")
+	_reject(data, ["traffic", "routes", 0, "corners", 1], [3, 2], "routes[0].corners")
+	_reject(data, ["traffic", "routes", 0, "vehicles", 1], ["bus", 12, 35], "overlapping")
+	_reject(data, ["traffic", "routes", 0, "vehicles", 1], ["taxi", 55, -7], "vehicles[1]")
+	_reject(data, ["traffic", "routes", 0, "vehicles", 1], ["tram", 55, 35], "vehicles[1]")
+	_reject(data, ["traffic", "models", "bus", "colors"], ["teal"], "bus.colors")
+	_reject(data, ["traffic", "notices", "wrecked", "ja"], " ", "wrecked.ja")
+	_reject(data, ["traffic", "impact", "scuff"], 0., "scuff")
+	_reject(data, ["traffic", "signals", "green"], -10., "green")
+	var quiet := data.duplicate(true)
+	quiet.traffic.routes = []
+	_check(Content.validate(quiet).is_empty(), "traffic can be turned off")
 	print("Content tests: %d cases, %d failures" % [cases, failures])
 	quit(1 if failures else 0)
 

@@ -37,6 +37,7 @@ Preserve the order and spelling of formatting tokens such as `%s`, `%d` and `%02
 | Text | Source |
 | --- | --- |
 | HUD, controls, map legend, prompts and notifications | [strings.json](../data/strings.json) |
+| Horn control and vehicle damage | [traffic.json](../data/traffic.json) |
 | District name, storefronts and vertical signs | [session.json](../data/session.json) and [district.json](../data/district.json) |
 | Resident names, greetings and personas | [npcs.json](../data/npcs.json) |
 | Delivery titles and directions | [quests.json](../data/quests.json) |

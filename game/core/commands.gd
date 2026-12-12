@@ -6,7 +6,7 @@ const KEYS := {
 	"left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"run": [KEY_SHIFT], "brake": [KEY_SPACE],
 	"enter": [KEY_E], "talk": [KEY_F], "job": [KEY_Q], "ride": [KEY_G],
-	"recover": [KEY_R], "look_back": [KEY_C], "map": [KEY_TAB],
+	"horn": [KEY_B], "recover": [KEY_R], "look_back": [KEY_C], "map": [KEY_TAB],
 	"help": [KEY_H], "pause": [KEY_ESCAPE], "hide_ui": [KEY_F2], "graphics": [KEY_F3], "language": [KEY_L],
 }
 

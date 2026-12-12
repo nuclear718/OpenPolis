@@ -16,6 +16,28 @@
   },
   {
     "files": [
+      "data/traffic.json"
+    ],
+    "author": "OpenPolis contributors",
+    "license": "LicenseRef-OpenPolis-Assets",
+    "source": "Sunport traffic circuits, vehicle profiles, palettes and localized damage messages.",
+    "changes": "AI-assisted original data for the fictional district, verified in Godot.",
+    "notice": "LICENSE-ASSETS"
+  },
+  {
+    "files": [
+      "docs/screenshots/traffic.jpg",
+      "docs/screenshots/traffic-front.jpg",
+      "docs/screenshots/traffic-side.jpg"
+    ],
+    "author": "OpenPolis contributors",
+    "license": "LicenseRef-OpenPolis-Assets",
+    "source": "Godot captures of OpenPolis traffic and two staged Jolt collisions in Sunport.",
+    "changes": "In-engine camera placement with HUD hidden. Original project assets and shaders. Third-party inputs retain their own licenses.",
+    "notice": "LICENSE-ASSETS"
+  },
+  {
+    "files": [
       "data/crowd.json"
     ],
     "author": "OpenPolis contributors",

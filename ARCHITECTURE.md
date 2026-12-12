@@ -12,6 +12,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
                                   ├─ 人物移動與危險事件 → director.request
                                   │                         ↓ decided
                                   ├─ _apply_decision ← 通過驗證的動作
+                                  ├─ traffic.advance → 車流、路口通行權與號誌
                                   ├─ deliveries.check → completed
                                   └─ snapshot → HUD
 ```
@@ -22,9 +23,20 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 | [core](game/core/) | 資料檢查、語言設定、輸入指令、交付計分、鏡頭、程序音效 | 不解析供應商回應，不從 UI 讀取獎勵 |
 | [world](game/world/) | 分區靜態碰撞體、實例化建物、道路、岸線及日照 | 只消費地圖資料，不依賴玩家或 NPC |
 | [vehicle](game/vehicle/) | Jolt 剛體、四輪接地、懸吊、輪胎側向力、車體與胎痕 | 不讀鍵盤，不控制鏡頭，不直接發派任務 |
+| [traffic](game/traffic/) | 車道、交岔路口、跟車、停讓、NPC 車體、碰撞與音效 | 讀取車輛與行人的位置，透過訊號回報撞擊及鳴笛。號誌外觀由街區繪製 |
 | [actors](game/actors/) | CharacterBody3D 的步行、跟隨、逃離、[角色外觀與坐姿](docs/CHARACTERS.md) | 不發網路請求，不修改金錢 |
 | [ai](game/ai/) | 離線意圖、非同步模型請求與工具白名單 | 僅發送 `decided` 訊號。不可執行模型提供的腳本、路徑或座標 |
 | [ui](game/ui/) | 儀表、地圖、輸入框與操作說明 | 讀取快照，送出文字訊號。遊戲規則不依賴 HUD 繪製 |
+
+## 道路交通
+
+[Routes](game/traffic/routes.gd) 把各條封閉路線的 `corners` 解析成路口。每個座標都是 `district.axes` 的 X、Z 索引。相鄰點只能改變一軸，中間經過的路口會自動補齊。行進方向由陣列順序決定。右側通行，轉彎沿四分之一圓弧行駛。預設路線避開北向跳台，編輯自訂路線時也要保留跳台的空間。
+
+[Traffic](game/traffic/traffic.gd) 先取得所有車輛的實際位置，再依停止線距離分配路口通行權。號誌時鐘同時驅動車流與 [燈面材質](game/world/signal.gdshader)。駕駛依前車速度與車身投影估計煞停距離，並預測行人過街位置。按 B 可請同向前車讓路。公車沿途會靠邊停靠。車輛損毀後仍占用原處，其他車在直路上有足夠空間時可以從同側繞行。
+
+[Driver](game/traffic/driver.gd) 使用受限於路面平面的 Jolt 剛體。碰撞時暫停循跡，保留推移與偏轉。每次接觸以碰撞前一幀的相對速度、法線、質量和接觸中心計算一次撞擊，並轉到車體局部座標。[Damage](game/traffic/damage.gd) 分別累積左、右前角、兩側車門與左、右後角的損傷。擦傷、凹陷、重損、停駛四階段共用同一組數值。車殼和玻璃使用[同一套頂點位移](game/traffic/crush.gdshaderinc)，碰撞體維持原尺寸。玩家的 Sol 07 保留獨立的懸吊、翻滾與復位機制。
+
+修改交通行為後執行 `python3 tools/check.py`。其中 [traffic.gd](tests/traffic.gd) 驗證號誌、排隊、行人、鳴笛、停靠和繞行。[traffic_collisions.gd](tests/traffic_collisions.gd) 用真實剛體檢查各方向的碰撞、不同速度下的損傷及接觸去重。
 
 ## 街道路人
 
@@ -45,6 +57,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 | [district.json](data/district.json) | `axes` 是兩個方向共用的路網中心線，預設相隔 120 m。每個 `cell` 恰出現一次。建物沿東南、東北、西北、西南排序，`corner` 指招牌位置，`floors` 指樓層。跳台由南往北升高 |
 | [vehicle.json](data/vehicle.json) | 車重 kg，速度上限 km/h，加減速及抓地 m/s²，轉向角度 °，離地高度 m，彈簧 N/m，阻尼 N·s/m。車身幾何與輪距要一起檢查 |
 | [crowd.json](data/crowd.json) | 路人人數 `count`（0–40）、`seed`、衣物色票、步行與跑步速度（m/s）、跑步機率（0–1）、碰撞強度與三語通知 |
+| [traffic.json](data/traffic.json) | `models` 設定車身尺寸（m）、車重（kg）、加速（m/s²）與色票。`signals` 單位為秒。`routes[].vehicles` 各筆為 `[車型, 起始里程（m）, 巡航速度（km/h）]`。上限 48 輛，設 `routes: []` 可停用車流 |
 | [npcs.json](data/npcs.json) | 唯一 `id`、`position`、`name`、`color`、`persona`、`greeting` 與 `quest_id`。預設人行道高度 0.14 m。選填的 `appearance` 可指定既有居民外觀，省略時按 ID 配對 |
 | [quests.json](data/quests.json) | `trigger` 目前支援 `arrive`。距離 `target` 不超過 `radius` 時結算一次 `reward`。每局只允許一個進行中的委託 |
 
@@ -54,7 +67,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 
 - 連續指令含 `throttle`、`steer`（−1 到 1，正值向前、向右）、`handbrake`、`run`、`occupied`。單次指令由 `perform` 處理。模擬測試可直接供應指令，不需滑鼠或顯示裝置。
 - 車輛以四條射線讀取地面，依壓縮量與接地點速度估計法向力，在輪胎抓地範圍內套用縱向與側向衝量。手煞車暫降後輪抓地。失去接地時停用偏航輔助，保留空中轉動。
-- 層 1 是街區，層 2 是車，層 3 是行人。車輛只碰撞街區，行人以躲避與警戒回應。下車前會檢查兩側地面和膠囊空間。車速超過 3 km/h 時鎖定上下車。
+- 層 1 是街區，層 2 是玩家車輛，層 3 是行人，層 4 是 NPC 車輛。玩家懸吊只查詢街區，車身可以與車流碰撞。行人移動也會檢查交通車體。下車前會檢查兩側地面和膠囊空間。車速超過 3 km/h 時鎖定上下車。
 - `snapshot()` 為顯示資料，包含位置、車速、委託、乘客、警戒與地圖標記。多人版本須另定權威狀態、序號和插值，不能假設各平台 Jolt 逐幀完全相同。現階段沒有連線同步。
 - NPC 遇到危險會取消待處理的聊天請求。聊天可回應 `say`、`report`、`flee`、`follow` 或 `offer_quest`。委託和座位仍經遊戲狀態檢查。見 [AI 介面](docs/AI.md)。
 

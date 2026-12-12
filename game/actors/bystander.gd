@@ -39,7 +39,7 @@ func setup(paths: Footpaths, config: Dictionary, index: int) -> void:
 	_stride = _random.randf_range(.84, 1.17)
 	_lane = _random.randf_range(.29, .45)
 	collision_layer = 4
-	collision_mask = 1
+	collision_mask = 1 | 8
 	floor_snap_length = .29
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()

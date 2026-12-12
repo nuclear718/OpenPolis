@@ -27,7 +27,7 @@ Welcome to Sunport, the first 16 blocks of **OpenPolis**, a source-available dri
 
 *Captured in Godot with a tracking camera and slow-motion replay. The original score is “Coral Run”.*
 
-This **early single-player build** has one car, four neighbours with deliveries and 18 pedestrians in a 500 × 500 m district. Every delivery works offline. The car, streets and stories live in [editable JSON files](data), so you can try your first change before you learn GDScript.
+In this **early single-player build**, you share a 500 × 500 m district with [26 other vehicles](#share-the-road), 18 pedestrians and four neighbours with deliveries. The Sol 07 is yours to drive. Every delivery works offline. The cars, streets and stories live in [editable JSON files](data), so you can try your first change before you learn GDScript.
 
 **Help shape the next block.** [Tell us how the Sol handles](#contribute) on your favourite corner. [Write a delivery](#more-ways-to-experiment) for a local. Or [propose a street detail](https://github.com/nuclear718/OpenPolis/issues/new?template=03-asset.yml) from your part of the world that you'd like to build in Sunport.
 
@@ -68,7 +68,7 @@ To try a language for one session, run `python3 tools/run.py -- --language=ja`. 
 ## Your first delivery
 
 1. **Pick up the order.** Press **Q** at the starting point to accept *First Brew*. Press **G** if you want company. Wait for Yun to walk over and get in.
-2. **Take the jump.** Hold **W** straight out of the intersection. The yellow arrows line up with your lane. Keep the wheels straight as you land.
+2. **Take the jump.** Check the crossing for people and traffic. When it's clear, hold **W** straight through the intersection. The yellow arrows line up with your lane. Keep the wheels straight as you land.
 3. **Find the gold ring.** Brake with **S** as you approach the waterfront. Enter the ring opposite the lighthouse to earn **$120**.
 
 <p align="center">
@@ -85,6 +85,7 @@ To try a language for one session, run `python3 tools/run.py -- --language=ja`. 
 | --- | --- |
 | WASD or arrow keys | Drive or walk. Hold S to brake, then reverse. |
 | Space | Apply the handbrake while turning to start a drift |
+| B | Honk to ask a driver ahead to pull over |
 | E / Shift | Enter or exit a stopped car / sprint on foot |
 | Right mouse drag / C | Look around / look behind |
 | Mouse wheel | Zoom while stopped in the car |
@@ -97,13 +98,30 @@ To try a language for one session, run `python3 tools/run.py -- --language=ja`. 
 
 </details>
 
+## Share the road
+
+![A yellow cab passes the Sol Hotel while a city bus waits for a pedestrian to cross.](docs/screenshots/traffic.jpg)
+
+Stay at the cafe for one light cycle. A yellow cab rolls through the first green. Across the junction, a bus waits behind the stripes. When the lights change, watch the queue start moving from the front. Sedans, taxis, delivery vans and buses follow six circuits through Sunport. Listen for the tyres on the wet road as they pass.
+
+**Try the horn.** Get behind a van on a straight stretch and tap **B**. Look for its right indicator as the driver slows and makes room. Block a lane for a few seconds and a driver may honk back. Buses also pull in for short stops along their route.
+
+<p align="center">
+  <a href="docs/screenshots/traffic-front.jpg"><img src="docs/screenshots/traffic-front.jpg" width="49%" alt="A glancing front impact buckled the taxi's left fender, bent the wheel and broke a headlamp."></a>
+  <a href="docs/screenshots/traffic-side.jpg"><img src="docs/screenshots/traffic-side.jpg" width="49%" alt="The same model hit from the side has crushed doors and cracked side windows."></a>
+</p>
+
+**Same taxi, two impacts.** These are separate collisions staged in Godot. A hit to the front corner folds the hood over one wheel. A side impact pushes in the doors and cracks the glass. Each traffic vehicle tracks six damage zones. Scrapes accumulate, a badly damaged vehicle loses speed, and a wreck stays where it comes to rest. Other drivers try to pass it if there's room on their side of the road.
+
+Press **R** to recover the Sol 07. Damage to traffic persists until you restart. The Sol can spin, roll and take an impact, but the bodywork damage shown here applies to NPC vehicles only.
+
 ## Watch the crosswalks
 
 ![A pedestrian crosses by Wave Radio while a runner and a walker pass in the next street.](docs/screenshots/crosswalk.jpg)
 
 Pause at the first intersection. A runner cuts across the wet stripes by Wave Radio while the morning foot traffic makes its way to Tide Market. These pedestrians follow sidewalks and marked crossings offline. The four neighbours with coloured map pins are the ones you can talk to and invite into the car.
 
-Give people room to cross. A collision can knock someone down and leave them limping. A fatal impact leaves them motionless on the ground for the rest of the session. Resetting the car preserves their condition. You can [tune the crowd](data/crowd.json) or set `count` to zero for an empty test route.
+Give people room to cross. A collision can knock someone down and leave them limping. A fatal impact leaves them motionless on the ground for the rest of the session. Resetting the car preserves their condition. For a quiet test run, set `count` to zero in [crowd.json](data/crowd.json) and `routes` to `[]` in [traffic.json](data/traffic.json).
 
 ## Meet the locals
 
@@ -203,6 +221,7 @@ The game checks the data before building the district. Restart after each edit t
 | Try this | Where to look |
 | --- | --- |
 | Take the same corner at the same speed with `steering.slide_grip` set to `3.1`, then `2.6`. Compare how far the tail swings out. | [Vehicle tuning](data/vehicle.json) |
+| Change `signals.green` from 10 to 15 seconds and count how many vehicles clear the crossing. | [Traffic routes, vehicle profiles and lights](data/traffic.json) |
 | Give one storefront a new sign or facade color. Check the view from the opposite sidewalk. | [District](data/district.json) |
 | Write a new delivery for Bo. Keep the quest ID linked to Bo and test the destination on foot and by car. | [Residents](data/npcs.json) · [Deliveries](data/quests.json) · [Session settings](data/session.json) |
 | Rewrite a greeting. Press **F** nearby and send **Hello** offline. Press **L** outside chat and repeat to check the wording and fit. | [Resident greetings](data/npcs.json) · [Localization guide](docs/LOCALIZATION.md) |

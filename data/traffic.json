@@ -1,0 +1,44 @@
+{
+  "lane_offset": 3.6,
+  "signals": { "green": 10.0, "amber": 2.2, "clearance": 1.4 },
+  "impact": { "scuff": 1.7, "total": 22.0 },
+  "horn": {"en":"Honk to ask drivers to move over","zh_TW":"按喇叭請前車讓路","ja":"クラクションで前の車に道を譲ってもらう"},
+  "notices": {
+    "scuffed": {"en":"Paint scraped","zh_TW":"車漆擦傷","ja":"塗装に擦り傷"},
+    "dented": {"en":"Bodywork dented","zh_TW":"車身凹陷","ja":"車体がへこんだ"},
+    "crippled": {"en":"Vehicle badly damaged","zh_TW":"車輛嚴重受損","ja":"車両が大破"},
+    "wrecked": {"en":"Other vehicle disabled","zh_TW":"對方車輛已無法行駛","ja":"相手の車が走行不能"}
+  },
+  "models": {
+    "sedan": {"length":4.55, "width":1.86, "height":1.49, "mass_kg":1280, "acceleration":3.5, "colors":["#178787","#375da6","#eae5da","#a03638","#424c63"]},
+    "taxi":  {"length":4.78, "width":1.88, "height":1.60, "mass_kg":1480, "acceleration":3.9, "colors":["#ffb210","#ffcb2c"]},
+    "van":   {"length":5.30, "width":2.01, "height":2.32, "mass_kg":2210, "acceleration":2.9, "colors":["#e9f3fa","#405b7d","#cb6133"]},
+    "bus":   {"length":8.75, "width":2.38, "height":3.05, "mass_kg":6800, "acceleration":2.1, "colors":["#0aa496","#ea6047"]}
+  },
+  "routes": [
+    {
+      "corners":[[2,1],[2,3],[3,3],[3,1]],
+      "vehicles":[["van",12,34],["taxi",77,39],["sedan",159,43],["bus",291,32],["sedan",503,42],["taxi",646,41]]
+    },
+    {
+      "corners":[[1,2],[4,2],[4,4],[1,4]],
+      "vehicles":[["sedan",64,40],["van",163,37],["sedan",415,43],["taxi",718,40],["bus",945,32]]
+    },
+    {
+      "corners":[[3,2],[0,2],[0,0],[3,0]],
+      "vehicles":[["bus",79,33],["taxi",182,39],["sedan",361,46],["van",648,36],["sedan",1072,41]]
+    },
+    {
+      "corners":[[1,1],[4,1],[4,0],[1,0]],
+      "vehicles":[["van",11,37],["sedan",381,41],["taxi",725,45]]
+    },
+    {
+      "corners":[[3,3],[0,3],[0,4],[3,4]],
+      "vehicles":[["sedan",76,41],["taxi",280,44],["van",604,36]]
+    },
+    {
+      "corners":[[2,1],[2,2],[1,2],[1,1]],
+      "vehicles":[["sedan",43,37],["van",135,33],["taxi",252,39],["sedan",377,41]]
+    }
+  ]
+}

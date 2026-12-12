@@ -26,6 +26,7 @@ class Signboard extends Label3D:
 
 var frame := Transform3D.IDENTITY
 var signs: Array[Signboard] = []
+var lenses := ShaderMaterial.new()
 var _root: Node3D
 var _body: StaticBody3D
 var _meshes: Dictionary
@@ -76,10 +77,7 @@ func _init(root: Node3D) -> void:
 	strip.emission_enabled = true
 	strip.emission = Color("ffe2b5")
 	strip.emission_energy_multiplier = 2.25
-	var light := _surface(0.21, 0.0)
-	light.emission_enabled = true
-	light.emission = Color("26f8a5")
-	light.emission_energy_multiplier = 1.78
+	lenses.shader = preload("res://game/world/signal.gdshader")
 	_add("wall", BoxMesh.new(), plaster)
 	_add("pane", QuadMesh.new(), windows)
 	_add("shop", QuadMesh.new(), shop)
@@ -87,10 +85,7 @@ func _init(root: Node3D) -> void:
 	_add("trim", BoxMesh.new(), steel)
 	_add("detail", BoxMesh.new(), paint)
 	_add("fixture", BoxMesh.new(), strip)
-	_add("light", pole.duplicate(), light)
-	var stop := light.duplicate()
-	stop.emission = Color("ff2a10")
-	_add("stop", pole.duplicate(), stop)
+	_add("signal", pole.duplicate(), lenses)
 	_add("box", BoxMesh.new(), enamel)
 	_add("pole", pole, steel)
 	_add("peak", peak, paint)
@@ -160,7 +155,7 @@ func finish() -> void:
 		node.visibility_range_end = _distance.get(key, 0.0)
 		if key == "distant_leaves":
 			node.visibility_range_begin = LEAF_RANGE
-		if key in ["trim","detail","fixture","light","stop","flax","pane","shop","sea","paint","towers","distant_leaves"]:
+		if key in ["trim","detail","fixture","signal","flax","pane","shop","sea","paint","towers","distant_leaves"]:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_body.add_child(node)
 		_transforms[key].clear()
@@ -181,7 +176,7 @@ func box(p: Vector3, size: Vector3, tint: Color, basis := Basis.IDENTITY) -> voi
 
 func stamp(kind: String, p: Vector3, size: Vector3, tint: Color, basis := Basis.IDENTITY) -> void:
 	# The built-in cylinder mesh has height 2 and diameter 1.
-	if kind == "pole" or kind == "peak" or kind == "light" or kind == "stop" or kind == "masonry":
+	if kind == "pole" or kind == "peak" or kind == "signal" or kind == "masonry":
 		size.y *= 0.5
 	_transforms[kind].append(frame * Transform3D(basis.scaled_local(size), p))
 	_colors[kind].append(tint)

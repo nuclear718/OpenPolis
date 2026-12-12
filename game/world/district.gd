@@ -11,6 +11,7 @@ const METAL := Color("#294454")
 const TRIM := Color("#fffaea")
 const GLASS := Color("#296478")
 const PAVEMENT := 0.14
+const SIGNAL_CHANNELS := [Color.RED, Color.GREEN, Color.BLUE]
 
 var road_surfaces: Array[ShaderMaterial] = []
 var reflections := preload("res://game/world/street_reflections.gd").new()
@@ -21,6 +22,8 @@ var _half_road: float
 var _sidewalk: float
 var _signs: Array[Kit.Signboard] = []
 var _hotel_sign: Dictionary
+var _lenses: ShaderMaterial
+var _phase := Vector2i(2, 0)
 
 
 func build(config: Dictionary) -> void:
@@ -29,6 +32,8 @@ func build(config: Dictionary) -> void:
 	_sidewalk = config.sidewalk_width
 	_hotel_sign = config.hotel_sign
 	_g = Kit.new(self)
+	_lenses = _g.lenses
+	_lenses.set_shader_parameter("phase", _phase)
 	_rng.seed = int(config.seed)
 	var limit := float(_axes.back()) + _half_road + 2.0
 	_roads(limit, config.ramp)
@@ -46,6 +51,15 @@ func build(config: Dictionary) -> void:
 func set_language(code: String, font: Font) -> void:
 	for board in _signs:
 		board.localize(code, font)
+
+
+## 0 red, 1 amber, 2 green. Every block shares one material and timing source.
+func set_signals(north_south: int, east_west: int) -> void:
+	var next := Vector2i(north_south, east_west)
+	if next != _phase:
+		_phase = next
+		if _lenses:
+			_lenses.set_shader_parameter("phase", next)
 
 
 func _roads(limit: float, ramp: Dictionary) -> void:
@@ -129,12 +143,14 @@ func _block(spec: Dictionary) -> void:
 	var extent := Vector2(_axes[x + 1] - _axes[x], _axes[z + 1] - _axes[z]) * 0.5
 	extent -= Vector2.ONE * _half_road
 	_pavement(extent)
+	var last := _axes.size() - 2
+	var waterfront := [z == last, x == last, z == 0, x == 0]
 	for corner in 4:
 		# Rotate the same local (+X, +Z) corner around the courtyard.
 		var edge := extent if corner % 2 == 0 else Vector2(extent.y, extent.x)
 		var quadrant := local.rotated_local(Vector3.UP, corner * PI / 2)
 		_g.frame = quadrant
-		_street(edge)
+		_street(edge, corner, waterfront)
 		var width := _rng.randf_range(0.49, 0.66) * edge.x
 		var depth := _rng.randf_range(0.46, 0.65) * edge.y
 		var pad := _sidewalk + _rng.randf_range(0.6, 2.5)
@@ -165,7 +181,7 @@ func _pavement(extent: Vector2) -> void:
 			_palm(island, _rng.randf_range(4.6, 7.2))
 
 
-func _street(edge: Vector2) -> void:
+func _street(edge: Vector2, corner: int, waterfront: Array) -> void:
 	var length := 2 * edge.x
 	_g.stamp("sidewalk", Vector3(0, -0.025, edge.y - 0.3), Vector3(length - 1.1, 0.14, 0.64), CURB, Basis(Vector3.RIGHT, 0.26))
 	_g.stamp("sidewalk", Vector3(edge.x - 0.29, -0.031, edge.y - 0.29), Vector3(0.59, 0.18, 0.59), CURB)
@@ -180,11 +196,17 @@ func _street(edge: Vector2) -> void:
 		tree.x = edge.x * side * 0.76
 		_palm(tree, _rng.randf_range(6.2, 8.2))
 	_promenade(edge)
-	_lamp(Vector3(0, PAVEMENT, edge.y - _sidewalk + 0.55), false)
-	_lamp(Vector3(edge.x - 4.8, PAVEMENT, edge.y - _sidewalk + 0.55), true)
+	# Each street end gets an overhead signal. At a dead end face back
+	# towards the district instead of out to sea.
+	var base := Vector3(0, PAVEMENT, edge.y - _sidewalk + 0.55)
+	_lamp(base)
+	_lamp(base + Vector3.RIGHT * (edge.x - 4.8), -1 if waterfront[(corner + 1) % 4] else 1)
+	if waterfront[corner]:
+		# No block across the street to provide the opposite approach.
+		_lamp(base + Vector3.LEFT * (edge.x - _sidewalk - 1.), 1 if waterfront[(corner + 3) % 4] else -1)
 
 
-func _lamp(p: Vector3, has_signal: bool) -> void:
+func _lamp(p: Vector3, repeater_side := 0) -> void:
 	# Roll-formed steel columns with a flared foot and curved brackets.
 	var column := CylinderShape3D.new()
 	column.height = 6.5
@@ -199,26 +221,43 @@ func _lamp(p: Vector3, has_signal: bool) -> void:
 	_g.stamp("aluminum", p + Vector3(0, 6.86, 2.45), Vector3(0.14, 0.12, 1.65), steel)
 	_g.stamp("aluminum", p + Vector3(0, 6.84, 3.14), Vector3(0.45, 0.16, 1.03), METAL)
 	_g.stamp("fixture", p + Vector3(0, 6.75, 3.14), Vector3(0.38, 0.04, 0.88), TRIM)
-	if has_signal:
-		# The light faces back down the road. Sides are consistent with the right-hand lane.
-		_g.stamp("aluminum", p + Vector3(0, 3.88, 0.31), Vector3(0.34, 1.45, 0.15), steel)
-		_g.stamp("aluminum", p + Vector3(0, 3.88, 0.54), Vector3(0.51, 1.45, 0.49), METAL)
-		for side: float in [-1.0, 1.0]:
-			var turn := Basis(Vector3.BACK, PI / 2 * side)
-			var north_south := absf(_g.frame.basis.x.z) > 0.5
-			for i in 3:
-				var lens := p + Vector3(side * 0.255, 3.42 + i * 0.46, 0.54)
-				_g.stamp("pole", lens, Vector3(0.39, 0.08, 0.39), Color("161d21"), turn)
-				if i == 0 and north_south:
-					_g.stamp("light", lens + Vector3.RIGHT * 0.061 * side, Vector3(0.29, 0.048, 0.29), Color("65ffaa"), turn)
-				elif i == 2 and not north_south:
-					_g.stamp("stop", lens + Vector3.RIGHT * 0.061 * side, Vector3(0.29, 0.048, 0.29), Color("ff5433"), turn)
-				else:
-					_g.stamp("pole", lens + Vector3.RIGHT * 0.038 * side, Vector3(0.29, 0.04, 0.29), Color("251d1b"), turn)
-				_g.stamp("trim", lens + Vector3(0.18 * side, 0.20, 0), Vector3(0.36, 0.055, 0.42), METAL)
-		# Pedestrian button and a contrast band.
-		_g.stamp("detail", p + Vector3(0, 1.24, 0.14), Vector3(0.19, 0.3, 0.13), Color("ffbd46"))
-		_g.stamp("trim", p + Vector3(0, 1.24, 0.22), Vector3(0.11, 0.1, 0.03), METAL)
+	if repeater_side == 0:
+		return
+	_g.stamp("aluminum", p + Vector3(0, 3.88, 0.31), Vector3(0.34, 1.45, 0.15), steel)
+	var head := p + Vector3(0, 3.88, .54)
+	_g.stamp("aluminum", head, Vector3(0.51, 1.45, 0.49), METAL)
+	for side: float in [-1., 1.]:
+		_signal_face(head + Vector3.RIGHT * .255 * side, side)
+	# Pedestrian button and a contrast band.
+	_g.stamp("detail", p + Vector3(0, 1.24, 0.14), Vector3(0.19, 0.3, 0.13), Color("ffbd46"))
+	_g.stamp("trim", p + Vector3(0, 1.24, 0.22), Vector3(0.11, 0.1, 0.03), METAL)
+
+	# Suspend a repeater above the right-hand lane on the far side of the
+	# crossing. This keeps the correct head in the driver's field of view.
+	var reach := _sidewalk - .55 + _half_road * (1. - .45 * repeater_side)
+	var beam := p + Vector3(0, 6.38, reach * .5)
+	_g.stamp("pole", beam, Vector3(.14, reach + .23, .14), steel, Basis(Vector3.RIGHT, PI * .5))
+	var brace := Vector2(.66, reach * .45)
+	_g.stamp("pole", p + Vector3(0, 6.05, brace.y * .5), Vector3(.115, brace.length(), .115), steel, Basis(Vector3.RIGHT, brace.angle()))
+	var overhead := p + Vector3(0, 5.61, reach)
+	_g.stamp("aluminum", overhead, Vector3(.27, 1.45, .50), METAL)
+	_g.stamp("trim", overhead, Vector3(.06, 1.61, .66), Color("222a32"))
+	_signal_face(overhead + Vector3.RIGHT * (.135 * repeater_side), repeater_side)
+
+
+func _signal_face(center: Vector3, side: float) -> void:
+	var turn := Basis(Vector3.BACK, PI / 2 * side)
+	var out := Vector3.RIGHT * side
+	# One-hot colours encode the three lenses in the shared signal shader.
+	for i in 3:
+		var lens := center + Vector3.UP * (.46 - i * .46)
+		_g.stamp("pole", lens, Vector3(.39, .08, .39), Color("161d21"), turn)
+		_g.stamp("pole", lens + out * .038, Vector3(.348, .047, .348), Color("536170"), turn)
+		_g.stamp("signal", lens + out * .055, Vector3(.314, .035, .314), SIGNAL_CHANNELS[i], turn)
+		for segment in range(-2, 3):
+			var visor := Basis(Vector3.RIGHT, segment * .545)
+			var at := lens + out * .136 + visor.y * .194
+			_g.stamp("trim", at, Vector3(.26, .025, .115), Color("192832"), visor)
 
 
 func _palm(p: Vector3, height: float) -> void:

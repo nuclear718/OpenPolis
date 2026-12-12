@@ -5,6 +5,7 @@ const RATE := 22050
 var _engine: AudioStreamPlayer
 var _skid: AudioStreamPlayer
 var _thump: AudioStreamPlayer
+var _horn: AudioStreamPlayer
 var _bell: AudioStreamPlayer
 var _wind: AudioStreamPlayer
 var _voices := PackedStringArray()
@@ -16,6 +17,7 @@ func _ready() -> void:
 	_wind = _voice("wind", true)
 	_skid = _voice("skid", true)
 	_thump = _voice("impact", false)
+	_horn = _voice("horn", false)
 	_bell = _voice("bell", false)
 
 func set_language(code: String) -> void:
@@ -58,6 +60,11 @@ func _voice(kind: String, looped: bool) -> AudioStreamPlayer:
 				wave = .24 * sin(TAU*1200*t + sin(TAU*33*t)*2) + filtered + noise*.13
 			"impact":
 				wave = (.6 * sin(TAU * (108.0 - 110.0*t) * t) + filtered + .18*noise) * exp(-12.0*t)
+			"horn":
+				var low := TAU * 394. * t
+				var high := TAU * 493. * t
+				wave = .32*sin(low) + .30*sin(high) + .12*sin(low*2.) + .09*sin(high*2.)
+				wave *= smoothstep(0., .009, t) * (1. - smoothstep(.22, .29, t))
 			"bell":
 				var note := 659.25 if t < .14 else 987.77
 				var stamp := t if t < .14 else t - .14
@@ -87,6 +94,12 @@ func update(speed: float, power: float, slip: float, driving: bool, dt: float) -
 	_engine.volume_db = -21.0 + 6.0 * absf(power) if driving else -70.0
 	_wind.volume_db = lerpf(-54, -14, smoothstep(5, 130, speed))
 	_skid.volume_db = lerpf(-65, -18, slip)
+
+func horn(distance: float) -> void:
+	if _horn and distance < 48.:
+		_horn.volume_db = -11. - distance * .62
+		_horn.pitch_scale = .89 if distance > 0. else 1.
+		_horn.play()
 
 func impact(strength: float) -> void:
 	if _thump:

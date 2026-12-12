@@ -38,6 +38,10 @@ func _run() -> void:
 	var yun = game.people.yun
 	var spawn: Vector3 = car.position
 	_check(game.driving and not player.visible, "starts in the car")
+	var horns := []
+	game.traffic.honk.connect(func(distance: float): horns.append(distance))
+	await _press(KEY_B)
+	_check(horns == [0.], "B sounds the player's horn")
 	var driver: Node3D = player._body
 	var rider: Node3D = yun._body
 	_check(driver.get_parent() == car.driver_seat() and driver.is_visible_in_tree(),
@@ -115,6 +119,12 @@ func _run() -> void:
 	car.linear_velocity = Vector3.FORWARD * 15
 	await _ticks(3)
 	_check(yun.mode == "flee", "fast approach startles bystander")
+	var obstruction = game.traffic.vehicles[0]
+	obstruction.freeze = true
+	obstruction.position = game._spawn
+	await _ticks(3)
+	await _press(KEY_R)
+	_check(car.position.distance_to(spawn) > 5. and car.speed_kph() < 1., "reset avoids a blocked spawn")
 	game.queue_free()
 	await process_frame
 	await process_frame

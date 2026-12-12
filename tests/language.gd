@@ -49,8 +49,8 @@ func _settings() -> void:
 	var content := Content.load_all()
 	for code in Language.CODES:
 		var font := Language.font_for(code)
-		var messages := [Language.NAMES[code], content.session.district[code]]
-		for source in [locale.strings, Director.REPLIES, Director.MODES]:
+		var messages := [Language.NAMES[code], content.session.district[code], content.traffic.horn[code]]
+		for source in [locale.strings, Director.REPLIES, Director.MODES, content.traffic.notices]:
 			for entry in source.values():
 				messages.append(entry[code])
 		for resident in content.npcs:

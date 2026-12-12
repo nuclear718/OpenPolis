@@ -10,6 +10,7 @@ const STOPPED := 3.0
 
 var car := preload("res://game/vehicle/car.gd").new()
 var daylight := preload("res://game/world/daylight.gd").new()
+var traffic := preload("res://game/traffic/traffic.gd").new()
 var crowd := preload("res://game/world/crowd.gd").new()
 var district := preload("res://game/world/district.gd").new()
 var camera := preload("res://game/core/chase_camera.gd").new()
@@ -36,6 +37,7 @@ func _ready() -> void:
 	if data.is_empty() or not language.setup():
 		get_tree().quit(1)
 		return
+	language.strings["guide.horn"] = data.traffic.horn
 	settings = data.session
 	_model = data.vehicle
 	_spawn = _vector(settings.spawn)
@@ -46,9 +48,12 @@ func _ready() -> void:
 	district.build(data.district)
 	add_child(car)
 	car.setup(_model)
+	add_child(traffic)
+	traffic.populate(data.district, data.traffic)
 	if daylight.can_switch:
 		var surfaces := car.reflective_surfaces().duplicate()
 		surfaces.append_array(district.road_surfaces)
+		surfaces.append_array(traffic.surfaces)
 		district.reflections.attach(surfaces, daylight.SUN)
 	car.impact.connect(func(strength: float): _crash = maxf(_crash, strength))
 	add_child(player)
@@ -80,6 +85,12 @@ func _ready() -> void:
 	overlay.add_child(hud)
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	hud.setup(data.district, language)
+	traffic.honk.connect(sound.horn)
+	traffic.crash.connect(func(stage: int, strength: float):
+		_crash = maxf(_crash, minf(strength * .65, 14.))
+		var key: String = ["", "scuffed", "dented", "crippled", "wrecked"][stage]
+		hud.notify(language.localize(data.traffic.notices[key]), Dashboard.RED if stage >= 3 else Dashboard.GOLD, 1.7)
+	)
 	hud.change_language.connect(_cycle_language)
 	hud.change_graphics.connect(_toggle_graphics)
 	hud.submitted.connect(func(id: String, line: String): _ask(people[id], "chat", line))
@@ -145,7 +156,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("hide_ui") and not (hud.help or hud.show_map):
 		hud.visible = not hud.visible
 	elif not hud.help and not hud.show_map:
-		for action in ["enter","recover","job","ride","talk"]:
+		for action in ["enter","recover","job","ride","talk","horn"]:
 			if event.is_action_pressed(action):
 				_pending.append(action)
 
@@ -170,6 +181,8 @@ func _physics_process(dt: float) -> void:
 	if not driving:
 		locals.append(player)
 	crowd.advance(dt, car, at, locals)
+	traffic.advance(dt, car, locals + crowd.walkers, at)
+	district.set_signals(traffic.north_south, traffic.east_west)
 	district.reflections.follow(at)
 	deliveries.check(at)
 	var speed := car.speed_kph() if driving else 0.0
@@ -199,6 +212,10 @@ func closest() -> Person:
 	return nearest
 
 func perform(action: String) -> void:
+	if action == "horn":
+		if driving:
+			traffic.sound_horn(car)
+		return
 	if action == "recover":
 		_recover()
 		return
@@ -227,7 +244,7 @@ func _recover() -> void:
 	for id in people:
 		director.cancel(id)
 	_heading = deg_to_rad(settings.heading_degrees)
-	car.reset_to(_spawn, _heading)
+	car.reset_to(_recovery_spot(), _heading)
 	player.board(car.driver_seat(), true)
 	driving = true
 	if companion:
@@ -235,6 +252,24 @@ func _recover() -> void:
 	camera.snap(car.position, _heading)
 	car.set_command({"occupied": true})
 	_crash = 0
+
+# A wreck can stay at the cafe for the rest of the session. Try nearby
+# landing spots along the same road before resetting into an occupied bay.
+func _recovery_spot() -> Vector3:
+	var probe := PhysicsShapeQueryParameters3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.45, 1.55, 5.4)
+	probe.shape = shape
+	probe.collision_mask = 1 | 8
+	var basis_at_spawn := Basis(Vector3.UP, _heading)
+	var space := get_world_3d().direct_space_state
+	for distance: float in [0., 6., 12., 18., 24., -6., -12., -18., -24.]:
+		var candidate := _spawn + basis_at_spawn.z * distance
+		probe.transform = Transform3D(basis_at_spawn, candidate + Vector3.UP * .86)
+		if space.intersect_shape(probe, 1).is_empty():
+			return candidate
+	return _spawn
+
 
 func _toggle_car() -> void:
 	if driving:
@@ -267,7 +302,7 @@ func _exit_spot(side: int) -> Vector3:
 		var test := PhysicsShapeQueryParameters3D.new()
 		test.shape = capsule
 		test.transform.origin = ground + Vector3.UP*.93
-		test.collision_mask = 7
+		test.collision_mask = 15
 		if space.intersect_shape(test, 1).is_empty():
 			return ground
 	return Vector3.INF
@@ -428,6 +463,7 @@ static func _xz(at: Vector3) -> Vector2:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
 		set_physics_process(false)
+		traffic.stop_all()
 		sound.stop_all()
 		# Allow the mixer to release active loops before destroying their resources.
 		await get_tree().create_timer(.12, true).timeout
