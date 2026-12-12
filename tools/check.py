@@ -24,7 +24,7 @@ def check_assets():
             if path in seen or not (ROOT / path).is_file():
                 raise SystemExit(f"Duplicate or missing asset {path}")
             seen.add(path)
-    suffixes = {".png", ".svg", ".jpg", ".jpeg", ".webp", ".glb", ".gltf", ".bin",
+    suffixes = {".png", ".svg", ".jpg", ".jpeg", ".webp", ".hdr", ".glb", ".gltf", ".bin",
                 ".wav", ".ogg", ".mp3", ".ttf", ".otf", ".json", ".blend", ".fbx"}
     for folder in ("assets", "data", "game", "docs"):
         for path in (ROOT / folder).rglob("*"):

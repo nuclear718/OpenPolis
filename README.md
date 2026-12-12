@@ -11,7 +11,7 @@ Explore a 500 × 500 m coastal district on foot or by car. Pick up passengers an
 
 Press **L** or click the language name in the upper right to switch languages during play or while paused. The game starts in English and remembers your choice.
 
-![The Sol 07 outside Coral Cafe, with Sunport Lighthouse at the end of the street](docs/screenshots/sunport.png)
+![The Sol 07 and its reflection on the wet asphalt outside Tide Market](docs/screenshots/sunport.png)
 
 ## Play
 
@@ -41,6 +41,14 @@ Already have [Godot 4.6.3 Standard](https://godotengine.org/download/archive/4.6
 
 To choose a language for one session, run `python3 tools/run.py -- --language=ja`. Supported codes are `en`, `zh_TW`, and `ja`.
 
+### Graphics
+
+Park at the first intersection and press **F2** to hide the HUD. Scroll up to zoom in, then drag with the right mouse button to watch the storefronts move across the paintwork. Drive away to return to the chase camera.
+
+The default **High quality** mode uses Godot Forward+ with soft shadows, volumetric fog, screen-space reflections and indirect lighting. A shader traces single reflections against nearby building shapes for paint, glass and puddles. It approximates off-screen buildings and does not require hardware ray tracing. Store interiors are decorative.
+
+Press **F3** to switch between **High quality** and **Performance** for this session, even while paused. Performance keeps the sky, textured surfaces and shorter-range shadows. To start in this mode, run `python3 tools/run.py -- --graphics=performance`. For the lighter Mobile renderer, use `python3 tools/run.py --rendering-method mobile`. That renderer always uses Performance.
+
 ## Your first delivery
 
 1. Press **Q** at the starting point to accept Yun's *First Brew* delivery. To bring her along, press **G** and wait for her to board.
@@ -55,6 +63,8 @@ To choose a language for one session, run `python3 tools/run.py -- --language=ja
 | Space | Tap the handbrake while turning to start a drift. |
 | E / Shift | Enter or exit a stopped car / sprint on foot |
 | Right mouse drag / C | Look around / look behind |
+| Mouse wheel | Zoom the camera while stopped in the car |
+| F3 | Switch graphics mode on Forward+ |
 | F / Enter / Esc | Talk to a nearby resident / send / cancel |
 | Q / G | Accept a delivery / invite or dismiss a passenger |
 | Tab / H / F2 | Toggle map / controls / HUD |
@@ -90,6 +100,6 @@ Read the [architecture](ARCHITECTURE.md), [playtest plan](docs/PLAYTEST.md), [co
 
 ## Licenses
 
-Code and documentation use the [MIT License](LICENSE). Original game data, art, and audio use [CC0 1.0](LICENSE-ASSETS). See [third-party notices](THIRD_PARTY.md) for the engine and fonts.
+Code and documentation use the [MIT License](LICENSE). Original game data, art, and audio use [CC0 1.0](LICENSE-ASSETS). See [third-party notices](THIRD_PARTY.md) for the engine, fonts, Poly Haven surfaces and HDR sky.
 
 Record sources, authors, licenses, and modifications in the [asset manifest](assets/manifest.json). We reject ripped assets, leaked code, and material without clear redistribution rights.

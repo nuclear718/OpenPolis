@@ -7,7 +7,7 @@ const KEYS := {
 	"run": [KEY_SHIFT], "brake": [KEY_SPACE],
 	"enter": [KEY_E], "talk": [KEY_F], "job": [KEY_Q], "ride": [KEY_G],
 	"recover": [KEY_R], "look_back": [KEY_C], "map": [KEY_TAB],
-	"help": [KEY_H], "pause": [KEY_ESCAPE], "hide_ui": [KEY_F2], "language": [KEY_L],
+	"help": [KEY_H], "pause": [KEY_ESCAPE], "hide_ui": [KEY_F2], "graphics": [KEY_F3], "language": [KEY_L],
 }
 
 static func install() -> void:

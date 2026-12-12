@@ -2,6 +2,7 @@ extends Control
 ## The HUD only receives a snapshot. No game objects are mutated here.
 
 signal change_language
+signal change_graphics
 signal submitted(id: String, text: String)
 
 const Language := preload("res://game/core/language.gd")
@@ -292,11 +293,15 @@ func _guide() -> void:
 		["H  /  Esc","guide.menu"],
 		["L","guide.language"]
 	]
+	if state.can_switch:
+		controls.append(["F3", "guide.graphics"])
 	for i in controls.size():
-		var pos := o+Vector2(43, 119+i*46)
+		var pos := o+Vector2(43, 111+i*42)
 		_text(pos, controls[i][0], 19, GOLD)
-		_text(pos+Vector2(237,0), language.line(controls[i][1]), 19)
-	_center(o+Vector2(613,487),Language.NAMES[language.code],18,SEA)
+		_text(pos+Vector2(247,0), language.line(controls[i][1]), 19)
+	_center(o+Vector2(611,447),Language.NAMES[language.code],18,SEA)
+	if state.can_switch:
+		_center(o+Vector2(611,489),state.graphics,18,SEA)
 	draw_line(o+Vector2(42,521),o+Vector2(688,521),Color("335362"),1)
 	_text(o+Vector2(42,556),"OpenPolis  0.1     /     MIT  +  CC0     /     Godot Engine",16,FAINT)
 	_text(o+Vector2(42,581),"godotengine.org/license    ·    Barlow Condensed  +  Noto Sans TC / JP  (OFL)",14,FAINT)
@@ -314,6 +319,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("language") or (visible and clicked and _language_rect().has_point(event.position)):
 		get_viewport().set_input_as_handled()
 		change_language.emit()
+	elif event.is_action_pressed("graphics"):
+		get_viewport().set_input_as_handled()
+		change_graphics.emit()
 	elif paused and event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		set_paused(false)

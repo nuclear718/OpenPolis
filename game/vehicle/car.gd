@@ -53,6 +53,10 @@ func setup(config: Dictionary) -> void:
 	_model.build(config, HUBS)
 
 
+func reflective_surfaces() -> Array[ShaderMaterial]:
+	return _model.reflective_surfaces
+
+
 func _box(size: Vector3, offset: Vector3) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size

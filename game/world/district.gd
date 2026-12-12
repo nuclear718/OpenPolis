@@ -3,7 +3,6 @@ extends Node3D
 
 const Kit = preload("res://game/world/district_kit.gd")
 const Language := preload("res://game/core/language.gd")
-const ASPHALT := Color("#55606d")
 const PAINT := Color("#f7efdc")
 const YELLOW := Color("#ffc14a")
 const CURB := Color("#f0e3cf")
@@ -13,6 +12,8 @@ const TRIM := Color("#fffaea")
 const GLASS := Color("#296478")
 const PAVEMENT := 0.14
 
+var road_surfaces: Array[ShaderMaterial] = []
+var reflections := preload("res://game/world/street_reflections.gd").new()
 var _g: Kit
 var _rng := RandomNumberGenerator.new()
 var _axes: Array
@@ -49,7 +50,7 @@ func set_language(code: String, font: Font) -> void:
 
 func _roads(limit: float, ramp: Dictionary) -> void:
 	_g.begin("Boulevards")
-	_g.asphalt(limit * 2, ASPHALT)
+	road_surfaces = _g.roads(limit * 2, _axes)
 	for axis: float in _axes:
 		for i in _axes.size() - 1:
 			var a: float = _axes[i]
@@ -68,8 +69,8 @@ func _road_segment(length: float) -> void:
 	var shoulder := _half_road - 1.4
 	for side in 2:
 		_g.frame = run.rotated_local(Vector3.UP, PI * side)
-		_g.box(Vector3(shoulder, 0, 0), Vector3(0.14, 0.018, length - 9), PAINT)
-		_g.box(Vector3(0.16, 0, 0), Vector3(0.14, 0.018, length - 9), YELLOW)
+		_g.stamp("paint", Vector3(shoulder, 0, 0), Vector3(0.14, 0.018, length - 9), PAINT)
+		_g.stamp("paint", Vector3(0.16, 0, 0), Vector3(0.14, 0.018, length - 9), YELLOW)
 		var end := -length * 0.5
 		# Drain grates sit flush with the gutter, outside the travel lane.
 		for i in 4:
@@ -81,14 +82,14 @@ func _road_segment(length: float) -> void:
 		var count := roundi(_half_road * 2.0)
 		for i in count:
 			var x := lerpf(-_half_road, _half_road, (i + 0.5) / count)
-			_g.box(Vector3(x, 0, end + 1.6), Vector3(0.55, 0.02, 2.7), PAINT)
-		_g.box(Vector3(shoulder * 0.5, 0, end + 4), Vector3(shoulder, 0.02, 0.32), PAINT)
+			_g.stamp("paint", Vector3(x, 0, end + 1.6), Vector3(0.55, 0.02, 2.7), PAINT)
+		_g.stamp("paint", Vector3(shoulder * 0.5, 0, end + 4), Vector3(shoulder, 0.02, 0.32), PAINT)
 		# Direction arrow in each approach lane.
 		var center := Vector3(shoulder * 0.52, 0, end + 13)
-		_g.box(center, Vector3(0.28, 0.02, 3.6), PAINT)
+		_g.stamp("paint", center, Vector3(0.28, 0.02, 3.6), PAINT)
 		for s in [-1, 1]:
 			var tilt := Basis(Vector3.UP, s * 0.58)
-			_g.box(center + Vector3(s * 0.43, 0, -1.3), Vector3(0.3, 0.022, 1.7), PAINT, tilt)
+			_g.stamp("paint", center + Vector3(s * 0.43, 0, -1.3), Vector3(0.3, 0.022, 1.7), PAINT, tilt)
 
 
 func _jump(ramp: Dictionary) -> void:
@@ -155,69 +156,124 @@ func _pavement(extent: Vector2) -> void:
 			vertices.append(Vector3((extent.x - 0.55) * x, PAVEMENT, (extent.y - 0.55) * z))
 	shape.points = vertices
 	_g.collider(Vector3.ZERO, shape)
-	_g.box(Vector3(0, 0.04, 0), Vector3(2 * extent.x - 1, 0.2, 2 * extent.y - 1), CONCRETE)
+	_g.stamp("sidewalk", Vector3(0, 0.04, 0), Vector3(2 * extent.x - 1, 0.2, 2 * extent.y - 1), CONCRETE)
 	# Palm court at the centre of each block.
 	for s in [-1, 1]:
 		for t in [-1, 1]:
 			var island := Vector3(s * 5.2, PAVEMENT, t * 5.2)
-			_g.box(island, Vector3(6.5, 0.036, 6.5), Color("#8aba67"))
+			_g.box(island, Vector3(5.85, 0.035, 5.85), Color("#758855"))
 			_palm(island, _rng.randf_range(4.6, 7.2))
 
 
 func _street(edge: Vector2) -> void:
 	var length := 2 * edge.x
-	var mid := edge.y - _sidewalk * 0.5
-	_g.box(Vector3(0, -0.025, edge.y - 0.3), Vector3(length - 0.55, 0.14, 0.64), CURB, Basis(Vector3.RIGHT, 0.26))
-	_g.box(Vector3(0, PAVEMENT, edge.y - _sidewalk), Vector3(length - 1.2, 0.017, 0.1), CURB)
-	for i in range(1, roundi(length / 3)):
-		var x := lerpf(-edge.x, edge.x, i / float(roundi(length / 3)))
-		_g.box(Vector3(x, PAVEMENT, mid - 0.3), Vector3(0.042, 0.015, _sidewalk - 0.6), Color("#afa99f"))
+	_g.stamp("sidewalk", Vector3(0, -0.025, edge.y - 0.3), Vector3(length - 1.1, 0.14, 0.64), CURB, Basis(Vector3.RIGHT, 0.26))
+	_g.stamp("sidewalk", Vector3(edge.x - 0.29, -0.031, edge.y - 0.29), Vector3(0.59, 0.18, 0.59), CURB)
+	_g.stamp("sidewalk", Vector3(0, PAVEMENT, edge.y - _sidewalk), Vector3(length - 1.2, 0.017, 0.1), CURB)
 	for side in [-1, 1]:
-		_g.box(Vector3(side * (edge.x - 2), PAVEMENT, edge.y - 0.81), Vector3(2.6, 0.02, 0.39), YELLOW)
+		var tiles := Vector3(side * (edge.x - 2.39), PAVEMENT, edge.y - 0.85)
+		_g.box(tiles, Vector3(2.6, 0.02, 0.44), Color("d59533"))
+		for i in 24:
+			_g.stamp("detail", tiles + Vector3((i - 11.5) * 0.106, 0.012, 0), Vector3(0.056, 0.014, 0.33), YELLOW)
 		var tree := Vector3(edge.x * side * 0.39, PAVEMENT, edge.y - _sidewalk + 0.55)
-		_g.box(tree, Vector3(1.35, 0.025, 1.35), Color("#879b58"))
 		_palm(tree, _rng.randf_range(5.7, 8.6))
 		tree.x = edge.x * side * 0.76
-		_g.box(tree, Vector3(1.35, 0.025, 1.35), Color("#879b58"))
 		_palm(tree, _rng.randf_range(6.2, 8.2))
+	_promenade(edge)
 	_lamp(Vector3(0, PAVEMENT, edge.y - _sidewalk + 0.55), false)
 	_lamp(Vector3(edge.x - 4.8, PAVEMENT, edge.y - _sidewalk + 0.55), true)
 
 
 func _lamp(p: Vector3, has_signal: bool) -> void:
-	var pole := Vector3(0.18, 6.4, 0.18)
-	_g.solid(p + Vector3.UP * 3.2, pole, METAL)
-	_g.box(p + Vector3.UP * 0.4, Vector3(0.3, 0.8, 0.3), METAL)
-	_g.box(p + Vector3(0, 6.35, 1.1), Vector3(0.17, 0.14, 2.4), METAL)
-	_g.box(p + Vector3(0, 6.3, 2.32), Vector3(0.44, 0.21, 1), METAL)
-	_g.box(p + Vector3(0, 6.2, 2.32), Vector3(0.38, 0.1, 0.85), TRIM)
+	# Roll-formed steel columns with a flared foot and curved brackets.
+	var column := CylinderShape3D.new()
+	column.height = 6.5
+	column.radius = 0.12
+	_g.collider(p + Vector3.UP * 3.25, column)
+	var steel := Color("536170")
+	_g.stamp("pole", p + Vector3.UP * 3.25, Vector3(0.19, 6.5, 0.19), steel)
+	_g.stamp("pole", p + Vector3.UP * 0.52, Vector3(0.29, 1.04, 0.29), METAL)
+	for h: float in [0.08, 0.91, 1.04, 5.61, 6.44]:
+		_g.stamp("pole", p + Vector3.UP * h, Vector3(0.32, 0.08, 0.32), steel)
+	_g.stamp("aluminum", p + Vector3(0, 6.61, 0.83), Vector3(0.14, 0.13, 1.75), steel, Basis(Vector3.RIGHT, -0.3))
+	_g.stamp("aluminum", p + Vector3(0, 6.86, 2.45), Vector3(0.14, 0.12, 1.65), steel)
+	_g.stamp("aluminum", p + Vector3(0, 6.84, 3.14), Vector3(0.45, 0.16, 1.03), METAL)
+	_g.stamp("fixture", p + Vector3(0, 6.75, 3.14), Vector3(0.38, 0.04, 0.88), TRIM)
 	if has_signal:
-		_g.box(p + Vector3(0, 3.7, 0.38), Vector3(0.4, 1.4, 0.54), METAL)
-		for i in 3:
-			var tint := [Color("#45ead0"), Color("#121d28"), Color("#612e36")]
-			_g.stamp("pole", p + Vector3(0, 3.29 + i * 0.4, 0.38), Vector3(0.32, 0.46, 0.32), tint[i], Basis(Vector3.BACK, PI / 2))
+		# The light faces back down the road. Sides are consistent with the right-hand lane.
+		_g.stamp("aluminum", p + Vector3(0, 3.88, 0.31), Vector3(0.34, 1.45, 0.15), steel)
+		_g.stamp("aluminum", p + Vector3(0, 3.88, 0.54), Vector3(0.51, 1.45, 0.49), METAL)
+		for side: float in [-1.0, 1.0]:
+			var turn := Basis(Vector3.BACK, PI / 2 * side)
+			var north_south := absf(_g.frame.basis.x.z) > 0.5
+			for i in 3:
+				var lens := p + Vector3(side * 0.255, 3.42 + i * 0.46, 0.54)
+				_g.stamp("pole", lens, Vector3(0.39, 0.08, 0.39), Color("161d21"), turn)
+				if i == 0 and north_south:
+					_g.stamp("light", lens + Vector3.RIGHT * 0.061 * side, Vector3(0.29, 0.048, 0.29), Color("65ffaa"), turn)
+				elif i == 2 and not north_south:
+					_g.stamp("stop", lens + Vector3.RIGHT * 0.061 * side, Vector3(0.29, 0.048, 0.29), Color("ff5433"), turn)
+				else:
+					_g.stamp("pole", lens + Vector3.RIGHT * 0.038 * side, Vector3(0.29, 0.04, 0.29), Color("251d1b"), turn)
+				_g.stamp("trim", lens + Vector3(0.18 * side, 0.20, 0), Vector3(0.36, 0.055, 0.42), METAL)
+		# Pedestrian button and a contrast band.
+		_g.stamp("detail", p + Vector3(0, 1.24, 0.14), Vector3(0.19, 0.3, 0.13), Color("ffbd46"))
+		_g.stamp("trim", p + Vector3(0, 1.24, 0.22), Vector3(0.11, 0.1, 0.03), METAL)
 
 
 func _palm(p: Vector3, height: float) -> void:
+	_g.stamp("pole", p, Vector3(1.38, 0.035, 1.38), Color("746b56"))
+	_g.stamp("pole", p + Vector3.UP * 0.018, Vector3(1.22, 0.024, 1.22), Color("463426"))
+	for i in 3:
+		var basis := Basis(Vector3.UP, i * TAU / 3)
+		_g.stamp("flax", p + basis.x * 0.407, Vector3(0.49, 0.26 + 0.17 * sin(i), 0.51), Color("7c953c"), basis)
 	var trunk := CylinderShape3D.new()
 	trunk.height = height
 	trunk.radius = 0.22
 	_g.collider(p + Vector3.UP * height * 0.5, trunk)
-	_g.stamp("pole", p + Vector3.UP * height * 0.5, Vector3(0.45, height, 0.45), Color("#956549"))
-	for i in 5:
-		_g.stamp("pole", p + Vector3.UP * height * (0.15 + 0.18 * i), Vector3(0.49, 0.1, 0.49), Color("#714c3b"))
-	var crown := p + Vector3.UP * height
 	var phase := _rng.randf_range(0, TAU)
-	for i in 9:
-		var length := _rng.randf_range(3.1, 4.5)
-		var bearing := Basis(Vector3.UP, phase + TAU * i / 9)
-		var tilt := 0.36 if i % 2 else -0.21
-		var shade := Color("#258560") if i % 2 else Color("#80bc49")
-		var base := bearing * Basis(Vector3.RIGHT, tilt - 0.25)
-		var tip := bearing * Basis(Vector3.RIGHT, tilt + 0.63)
-		var piece := Vector3(0, 0, length * 0.25)
-		_g.stamp("frond", crown + base * piece, Vector3(1.24, 0.39, length * 0.54), shade, base)
-		_g.stamp("frond", crown + 2 * (base * piece) + tip * piece, Vector3(0.76, 0.24, length * 0.5), shade, tip)
+	var tilt := Basis(Vector3.UP, phase)
+	var tree_tint := Color("947755").darkened(_rng.randf_range(0, 0.25))
+	_g.stamp("trunk", p, Vector3(0.43, height, 0.43), tree_tint, tilt)
+	var crown := p + Vector3.UP * height + tilt.x * 0.774
+	_g.stamp("bush", crown - Vector3.UP * 0.16, Vector3(0.67, 0.75, 0.67), Color("736443"))
+	for i in 15:
+		var length := _rng.randf_range(2.85, 4.25)
+		var bearing := Basis(Vector3.UP, phase + i * 2.39996)
+		var angle := _rng.randf_range(-0.16, 0.18) + lerpf(-0.88, 0.79, i / 14.0)
+		var shade := Color("427439").lerp(Color("81a847"), _rng.randf())
+		if i > 12:
+			shade = shade.lerp(Color("9a7632"), 0.58)
+		var basis := bearing * Basis(Vector3.RIGHT, angle)
+		_g.stamp("blades", crown, Vector3(length, length, length), shade, basis)
+
+
+func _promenade(edge: Vector2) -> void:
+	# Set dressing along the building side leaves the outer walking line clear.
+	var p := Vector3(edge.x * 0.16, PAVEMENT, edge.y - _sidewalk + 0.34)
+	_g.stamp("pole", p + Vector3.UP * 0.48, Vector3(0.68, 0.92, 0.68), METAL)
+	for h: float in [0.1, 0.81, 0.94]:
+		_g.stamp("pole", p + Vector3.UP * h, Vector3(0.7, 0.05, 0.7), TRIM)
+	_g.stamp("pole", p + Vector3.UP * 0.972, Vector3(0.49, 0.025, 0.49), Color("11181d"))
+	p.x = -edge.x * 0.18
+	var wood := Color("a26843")
+	for i in 5:
+		_g.stamp("detail", p + Vector3(0, 0.46, -0.24 + i * 0.125), Vector3(2.35, 0.064, 0.11), wood)
+		if i < 3:
+			_g.stamp("detail", p + Vector3(0, 0.62 + i * 0.135, -0.28), Vector3(2.35, 0.114, 0.068), wood)
+	for side: float in [-1.0, 1.0]:
+		_g.stamp("trim", p + Vector3(side * 0.92, 0.23, 0), Vector3(0.086, 0.46, 0.55), METAL)
+		_g.stamp("trim", p + Vector3(side * 0.92, 0.69, -0.32), Vector3(0.086, 0.52, 0.05), METAL)
+		_g.stamp("trim", p + Vector3(side * 0.92, 0.63, 0), Vector3(0.086, 0.05, 0.55), METAL)
+	var bench := BoxShape3D.new()
+	bench.size = Vector3(2.35, 0.83, 0.61)
+	_g.collider(p + Vector3.UP * 0.415, bench)
+	p.x = edge.x * 0.58
+	_g.stamp("pole", p + Vector3.UP * 0.38, Vector3(0.31, 0.76, 0.31), Color("cc4338"))
+	_g.stamp("pole", p + Vector3.UP * 0.72, Vector3(0.39, 0.095, 0.39), Color("d85745"))
+	_g.stamp("bush", p + Vector3.UP * 0.75, Vector3(0.33, 0.22, 0.33), Color("e95b3f"))
+	_g.stamp("pole", p + Vector3.UP * 0.52, Vector3(0.19, 0.64, 0.19), Color("b65435"), Basis(Vector3.BACK, PI / 2))
+	_g.stamp("pole", p + Vector3.UP * 0.10, Vector3(0.366, 0.09, 0.366), METAL)
 
 
 func _building(spec: Dictionary, corner: int, width: float, depth: float) -> void:
@@ -227,7 +283,12 @@ func _building(spec: Dictionary, corner: int, width: float, depth: float) -> voi
 	var wall := Color(spec.wall).darkened(_rng.randf_range(0, 0.09))
 	var accent := Color(spec.accent)
 	var flagship := int(spec.corner) == corner
-	_g.solid(Vector3.UP * height / 2, Vector3(width, height, depth), wall)
+	var envelope := BoxShape3D.new()
+	envelope.size = Vector3(width, height, depth)
+	_g.collider(Vector3.UP * height * 0.5, envelope)
+	var shell := AABB(Vector3(-width * 0.5, 0, -depth * 0.5), envelope.size)
+	reflections.add(site * shell, accent)
+	_g.stamp("wall", Vector3.UP * height / 2, Vector3(width, height, depth), wall)
 	_g.box(Vector3.UP * height, Vector3(width + 0.85, 0.32, depth + 0.85), TRIM)
 	_g.box(Vector3.UP * (height + 0.29), Vector3(width, 0.36, depth), accent)
 	_g.box(Vector3.UP * (height + 0.48), Vector3(width - 1, 0.14, depth - 1), CONCRETE)
@@ -240,7 +301,7 @@ func _building(spec: Dictionary, corner: int, width: float, depth: float) -> voi
 		var offset := depth if face % 2 == 0 else width
 		_g.frame = site.rotated_local(Vector3.UP, PI / 2 * face).translated_local(Vector3.BACK * offset / 2)
 		var title: Dictionary = spec.sign if flagship and face < 2 else {}
-		_shop(span, title, accent, spec.style == "market")
+		_shop(span, title, accent, spec.style)
 		if face < 2:
 			for side in [-1, 1]:
 				_planter(Vector3(side * span * 0.32, 0, 0.78), accent)
@@ -252,74 +313,123 @@ func _building(spec: Dictionary, corner: int, width: float, depth: float) -> voi
 
 
 func _planter(p: Vector3, accent: Color) -> void:
-	_g.solid(p + Vector3.UP * 0.32, Vector3(3.6, 0.64, 0.84), CURB)
-	_g.box(p + Vector3.UP * 0.51, Vector3(3.63, 0.115, 0.87), accent)
-	for i in 4:
-		var bush := p + Vector3((i - 1.5) * 0.86, 0.77, 0)
-		var tint := Color("#4b9158") if i % 2 else Color("#8bbd55")
-		_g.stamp("bush", bush, Vector3(1.24, 0.89, 1.04), tint)
+	_g.solid(p + Vector3.UP * 0.31, Vector3(3.6, 0.62, 0.84), Color("9d988b"))
+	_g.box(p + Vector3.UP * 0.53, Vector3(3.63, 0.115, 0.87), accent)
+	_g.stamp("detail", p + Vector3.UP * 0.63, Vector3(3.49, 0.034, 0.76), Color("3f2d23"))
+	for i in 5:
+		var bush := p + Vector3((i - 2) * 0.7, 0.62, 0)
+		var color := Color("4e803f").lerp(Color("acc558"), _rng.randf())
+		_g.stamp("bush", bush + Vector3.UP * 0.15, Vector3(0.82, 0.46, 0.69), color.darkened(0.32))
+		_g.stamp("flax", bush, Vector3(1.06, _rng.randf_range(0.74, 1.32), 0.96), color, Basis(Vector3.UP, i * 1.6))
 
 
-func _shop(span: float, title: Dictionary, accent: Color, striped: bool) -> void:
-	var panels := roundi(span / 2.8)
-	var step := (span - 1) / panels
+func _shop(span: float, title: Dictionary, accent: Color, style: String) -> void:
+	var panels := roundi(span / 2.6)
+	# Alpha selects merchandising, a lobby counter, artwork or Venetian blinds.
+	var glass := Color(GLASS, {"market": 0.12, "hotel": 0.36, "studio": 0.62, "flats": 0.87}[style])
+	var step := (span - 0.9) / panels
+	var entry := Color("21323a")
+	_g.stamp("aluminum", Vector3(0, 1.78, 0.068), Vector3(span - 0.5, 3.4, 0.15), entry)
+	_g.box(Vector3(0, 0.11, 0.29), Vector3(span - 0.24, 0.22, 0.61), Color("a5a59f"))
 	for i in panels:
 		var x := (i - (panels - 1) * 0.5) * step
-		var tint := GLASS.lightened(_rng.randf_range(0.01, 0.16))
-		_g.box(Vector3(x, 1.76, 0), Vector3(step - 0.13, 2.97, 0.22), tint)
-		_g.box(Vector3(x, 2.65, 0.11), Vector3(step, 0.11, 0.09), METAL)
-		_g.box(Vector3(x, 1.27, 0.11), Vector3(step - 0.16, 0.09, 0.03), tint.lightened(0.48))
-		if i % 3 != 0:
-			_g.box(Vector3(x, 2.29, 0.11), Vector3(step - 0.13, 0.61, 0.03), tint.lightened(0.24))
-	_g.box(Vector3(0, 1.31, 0.12), Vector3(2.65, 2.62, 0.15), METAL)
-	for s in [-1, 1]:
-		_g.box(Vector3(s * 0.62, 1.35, 0.19), Vector3(1.16, 2.25, 0.1), GLASS)
-		_g.box(Vector3(s * 0.18, 1.2, 0.24), Vector3(0.06, 0.56, 0.08), TRIM)
-	_g.box(Vector3(0, 3.96, 0.13), Vector3(span + 0.6, 1.38, 0.45), accent)
+		_g.stamp("shop", Vector3(x, 1.76, 0.165), Vector3(step - 0.11, 3.02, 1.0), glass)
+		_g.stamp("aluminum", Vector3(x, 2.68, 0.223), Vector3(step, 0.079, 0.09), METAL)
+		_g.stamp("trim", Vector3(x, 1.27, 0.218), Vector3(step - 0.16, 0.032, 0.027), TRIM)
+		_g.stamp("trim", Vector3(x, 1.34, 0.218), Vector3(step - 0.16, 0.018, 0.027), TRIM)
+		_g.stamp("trim", Vector3(x + step * 0.5, 1.76, 0.20), Vector3(0.105, 3.07, 0.17), METAL)
+		if i % 3 == 0:
+			_g.box(Vector3(x - step * 0.5, 1.77, 0.12), Vector3(0.26, 3.54, 0.44), Color("d5cbbd"))
+		_g.stamp("fixture", Vector3(x, 3.09, 0.75), Vector3(0.43, 0.049, 0.17), TRIM)
+	_g.stamp("aluminum", Vector3(0, 1.31, 0.286), Vector3(2.65, 2.62, 0.16), entry)
+	for side: float in [-1.0, 1.0]:
+		_g.stamp("shop", Vector3(side * 0.62, 1.35, 0.38), Vector3(1.16, 2.25, 1.0), glass)
+		_g.stamp("trim", Vector3(side * 0.18, 1.2, 0.47), Vector3(0.05, 0.73, 0.052), TRIM)
+		_g.stamp("trim", Vector3(side * 0.62, 0.26, 0.40), Vector3(1.16, 0.17, 0.02), Color("8d908c"))
+		_g.box(Vector3(side * (span * 0.5 - 0.19), 1.81, 0.15), Vector3(0.44, 3.62, 0.49), Color("cabfae"))
+	var color := accent if not title.is_empty() else accent.darkened(0.40)
+	_g.box(Vector3(0, 3.96, 0.13), Vector3(span + 0.6, 1.38, 0.45), color)
+	_g.stamp("aluminum", Vector3(0, 4.67, 0.31), Vector3(span + 0.7, 0.10, 0.32), METAL)
+	_g.stamp("fixture", Vector3(0, 3.36, 0.369), Vector3(span - 0.32, 0.027, 0.033), TRIM)
+	# Decorative brass reveals behind edge-lit lettering.
+	for side: float in [-1.0, 1.0]:
+		for i in 6:
+			var x := (span * 0.5 - 0.25 - i * 0.17) * side
+			_g.stamp("trim", Vector3(x, 3.99, 0.401), Vector3(0.086, 1.18, 0.07), Color("d1ab70"))
 	if not title.is_empty():
-		_g.signboard(title, Vector3(0, 3.95, 0.4), Vector2(span - 0.6, 1.28))
-	if striped:
+		_g.signboard(title, Vector3(0, 3.98, 0.412), Vector2(span - 3.1, 1.11))
+	if style == "market":
 		var awning := BoxShape3D.new()
-		awning.size = Vector3(span - .8, .82, 1.96)
-		_g.collider(Vector3(0, 3.03, .98), awning)
-		var stripe_width := (span - 0.8) / (panels * 3)
-		for i in panels * 3:
-			var x := (i - (panels * 3 - 1) * 0.5) * stripe_width
+		awning.size = Vector3(span - 0.8, 0.82, 1.96)
+		_g.collider(Vector3(0, 3.03, 0.98), awning)
+		var stripe_width := (span - 0.8) / (panels * 5)
+		for i in panels * 5:
+			var x := (i - (panels * 5 - 1) * 0.5) * stripe_width
 			var tint := TRIM if i % 2 == 0 else accent
-			_g.box(Vector3(x, 3.03, 0.96), Vector3(stripe_width, 0.16, 1.92), tint, Basis(Vector3.RIGHT, 0.25))
-			_g.box(Vector3(x, 2.74, 1.86), Vector3(stripe_width, 0.25, 0.13), tint)
+			_g.box(Vector3(x, 3.03, 0.96), Vector3(stripe_width, 0.13, 1.92), tint, Basis(Vector3.RIGHT, 0.25))
+			_g.box(Vector3(x, 2.74, 1.86), Vector3(stripe_width, 0.23, 0.11), tint)
+		for i in panels:
+			var x := (i - (panels - 1) * 0.5) * step
+			_g.stamp("trim", Vector3(x, 2.55, 0.98), Vector3(0.05, 0.055, 1.81), METAL, Basis(Vector3.RIGHT, -0.21))
 	else:
 		_g.box(Vector3(0, 3.25, 0.74), Vector3(span + 1.8, 0.21, 1.5), TRIM)
+		_g.stamp("aluminum", Vector3(0, 3.12, 1.37), Vector3(span + 1.75, 0.082, 0.14), METAL)
+		for i in panels:
+			var x := (i - (panels - 1) * 0.5) * step
+			_g.stamp("trim", Vector3(x, 3.12, 0.74), Vector3(0.062, 0.07, 1.52), METAL)
 
 
 func _windows(span: float, floors: int, style: String, accent: Color) -> void:
-	var count := roundi(span / 4.2)
-	var step := (span - 1.8) / count
-	var is_glass := style == "studio"
+	var count := roundi(span / 4.0)
+	var step := (span - 1.55) / count
+	var glass := style == "studio"
+	var terrace := style == "hotel"
+	var frame := Color("273338")
+	var width := step - 0.15 if glass else step * 0.81
+	var height := 3.04 if glass else 2.4
 	for row in range(1, floors):
 		var y := 3.0 + 3.4 * row
 		for i in count:
 			var x := (i - (count - 1) * 0.5) * step
-			var size := Vector3(step - 0.17, 2.99, 0.24) if is_glass else Vector3(step * 0.76, 2.11, 0.26)
-			var tint := GLASS.lightened(_rng.randf_range(0.0, 0.27))
-			if _rng.randf() < 0.11:
-				tint = Color("#f8d499")
-			_g.box(Vector3(x, y, 0), size, tint)
-			_g.box(Vector3(x, y, 0.13), Vector3(0.105, size.y, 0.08), METAL)
+			var tint := GLASS.lightened(_rng.randf_range(0.0, 0.19))
+			_g.stamp("aluminum", Vector3(x, y, 0.04), Vector3(width + 0.18, height + 0.22, 0.16), frame)
+			_g.stamp("pane", Vector3(x, y, 0.143), Vector3(width, height, 1.0), tint)
+			_g.stamp("aluminum", Vector3(x, y, 0.19), Vector3(0.075, height, 0.11), frame)
+			_g.stamp("trim", Vector3(x, y + height * 0.32, 0.19), Vector3(width, 0.063, 0.11), METAL)
+			if glass:
+				_g.stamp("aluminum", Vector3(x + step * 0.5, y, 0.23), Vector3(0.145, 3.35, 0.39), Color("9aa7ac"))
+			elif terrace:
+				_g.box(Vector3(x + step * 0.5, y, 0.50), Vector3(0.13, 3.1, 1.16), TRIM)
+				_g.stamp("fixture", Vector3(x, y + 1.68, 0.85), Vector3(0.26, 0.075, 0.13), TRIM)
+			else:
+				_g.box(Vector3(x, y - height * 0.5 - 0.135, 0.18), Vector3(width + 0.32, 0.15, 0.54), TRIM)
+				_g.stamp("detail", Vector3(x, y + height * 0.5 + 0.16, 0.18), Vector3(width + 0.36, 0.135, 0.48), TRIM)
 			if style == "flats" and i % 2 == 0:
-				_g.box(Vector3(x, y - 1.09, 0.62), Vector3(step * 0.93, 0.26, 1.29), TRIM)
-				_g.box(Vector3(x, y - 0.69, 1.21), Vector3(step * 0.93, 0.63, 0.16), accent)
-		if style == "hotel":
-			_g.box(Vector3(0, y - 1.29, 0.54), Vector3(span + 2.2, 0.25, 1.16), TRIM)
-			_g.box(Vector3(0, y - 0.98, 1.05), Vector3(span + 2.1, 0.36, 0.16), accent)
-		elif is_glass:
-			_g.box(Vector3(0, y + 1.52, 0.1), Vector3(span, 0.24, 0.46), accent)
+				_balcony(Vector3(x, y - 1.35, 0), step * 0.96, accent)
+		if terrace:
+			_balcony(Vector3(0, y - 1.41, 0), span + 2.34, accent)
+		elif glass:
+			_g.box(Vector3(0, y + 1.57, 0.11), Vector3(span, 0.24, 0.54), accent)
+		else:
+			_g.stamp("detail", Vector3(0, y + 1.795, 0.052), Vector3(span, 0.044, 0.22), Color("745449"))
+
+
+func _balcony(p: Vector3, width: float, accent: Color) -> void:
+	_g.box(p + Vector3(0, 0, 0.54), Vector3(width, 0.26, 1.38), TRIM)
+	_g.box(p + Vector3(0, 0.08, 1.219), Vector3(width, 0.30, 0.074), accent)
+	for h: float in [0.43, 0.60, 0.77, 0.96]:
+		_g.stamp("trim", p + Vector3(0, h, 1.15), Vector3(width, 0.044, 0.04), METAL)
+	_g.stamp("aluminum", p + Vector3(0, 1.07, 1.15), Vector3(width, 0.073, 0.091), Color("ab9478"))
+	var posts := maxi(2, roundi(width / 1.45))
+	for i in posts + 1:
+		var x := lerpf((0.07 - width * 0.5), (width * 0.5 - 0.07), float(i) / posts)
+		_g.stamp("trim", p + Vector3(x, 0.58, 1.15), Vector3(0.06, 0.95, 0.055), METAL)
 
 
 func _harbour(limit: float) -> void:
 	_g.begin("Harbour")
 	var ocean := 2 * (limit + 900)
-	_g.box(Vector3(0, -2.1, 0), Vector3(ocean, 1, ocean), Color("#2aa6b9"))
+	_g.stamp("sea", Vector3(0, -2.1, 0), Vector3(ocean, 1, ocean), Color.WHITE)
 	for side in 4:
 		_g.frame = Transform3D(Basis(Vector3.UP, PI / 2 * side), Vector3.ZERO)
 		var rim := limit - 0.26
@@ -333,51 +443,111 @@ func _harbour(limit: float) -> void:
 		for i in range(-posts, posts + 1):
 			_g.box(Vector3(i * 4, 0.93, rim), Vector3(0.26, 0.96, 0.4), METAL)
 			_g.box(Vector3(i * 4, 1.2, rim - 0.08), Vector3(0.28, 0.15, 0.31), YELLOW)
-		for i in 155:
-			var p := Vector3(_rng.randf_range(-500, 500), -1.61, _rng.randf_range(limit, limit + 350))
-			_g.box(p, Vector3(_rng.randf_range(2, 12), 0.14, 1.3), Color("#81dada"))
-		for i in 18:
-			var x := _rng.randf_range(-530, 530)
-			var z := _rng.randf_range(300, 590)
-			var height := _rng.randf_range(62, 152)
-			var tint := Color("#6f89a4") if z > 420 else Color("#498489")
-			var slope := Basis.IDENTITY
-			slope.y.x = _rng.randf_range(-0.65, 0.65)
-			_g.stamp("peak", Vector3(x, -7, limit + z), Vector3(610, height * 2, 420), tint, slope)
+		# Offset each skyline so the marina and lighthouse stay visible between towers.
+		var headland := _g.frame
+		var shift := 94.0 if side % 2 == 0 else 6.0
+		_skyline(headland, Vector3(-188 + shift, 0, limit + 193), side != 0)
+		_skyline(headland, Vector3(189 - shift * 0.65, 0, limit + 237), side == 0)
+		_g.frame = headland
 		for i in range(-3, 4):
 			if i != 0:
 				_sailboat(Vector3(i * 91, -1.45, limit + _rng.randf_range(45, 130)))
+	_g.ridgeline(limit)
 	_lighthouse(Vector3(0, 0, -limit - 32))
 	_g.finish()
 
 
+func _skyline(bay: Transform3D, center: Vector3, high_rise: bool) -> void:
+	_g.frame = bay.translated_local(center)
+	var coast := _g.frame
+	_g.box(Vector3.ZERO, Vector3(215, 5.5, 122), Color("65727a"))
+	_g.box(Vector3(0, 2.8, -59), Vector3(216, 0.95, 6), Color("b0aa93"))
+	for i in range(-8, 9):
+		_g.box(Vector3(i * 13.0, 0.8, -61.3), Vector3(1.2, 4.75, 1.2), METAL)
+		_g.box(Vector3(i * 13.0, 5.2, -56.0), Vector3(10.0, 4.8, 9.0), Color("959591"))
+		_g.box(Vector3(i * 13.0, 7.73, -56.0), Vector3(10.65, 0.2, 9.35), TRIM)
+		_g.box(Vector3(i * 13.0, 5.36, -60.61), Vector3(8.7, 2.34, 0.48), METAL)
+	for row in 2:
+		for i in range(-3, 4):
+			if _rng.randf() > 0.95 and abs(i) < 3:
+				continue
+			var x := i * 29.0 + _rng.randf_range(-3, 3)
+			var z := row * 52.0 - 26.0 + _rng.randf_range(-6, 6)
+			var limit := 116.0 if high_rise else 57.0
+			var h := _rng.randf_range(26.0, limit) * (1.2 - 0.15 * absf(i))
+			if i == 2 and row == 1 and high_rise:
+				h = 117.0
+			if i == -3 and row == 0 and not high_rise:
+				h = 82.0
+			if i == -2 and row == 1 and not high_rise:
+				h = 93.0
+			var w := _rng.randf_range(16.0, 26.0)
+			var d := _rng.randf_range(22.0, 32.0)
+			_g.frame = coast.translated_local(Vector3(x, 2.5, z))
+			var base := Color("618398").lerp(TRIM, _rng.randf())
+			_g.stamp("towers", Vector3.UP * h * 0.5, Vector3(w, h, d), base)
+			_g.stamp("towers", Vector3(3, h * 0.4, 3), Vector3(w * 0.93, h * 0.8, d * 1.03), base.darkened(0.16))
+			_g.box(Vector3.UP * h, Vector3(w + 0.78, 1.38, d + 0.78), TRIM)
+			_g.box(Vector3.UP * (h + 1.6), Vector3(w * 0.7, 2.7, d * 0.6), base)
+			if h > 83:
+				_g.stamp("towers", Vector3.UP * (h + 5), Vector3(w * 0.74, 10, d * 0.68), base)
+				_g.box(Vector3.UP * (h + 10), Vector3(w * 0.79, 1.0, d * 0.73), TRIM)
+				_g.box(Vector3.UP * (h + 16), Vector3(0.62, 14, 0.62), METAL)
+
+
 func _sailboat(p: Vector3) -> void:
-	_g.box(p, Vector3(12, 1.85, 4), TRIM)
-	_g.box(p + Vector3.UP * 8, Vector3(0.26, 16, 0.26), METAL)
-	_g.stamp("frond", p + Vector3(-2.6, 8, 0), Vector3(5, 13, 0.5), TRIM)
-	_g.stamp("frond", p + Vector3(2.8, 6, 0), Vector3(5.5, 9, 0.5), Color("#ff9351"))
+	var bay := _g.frame
+	_g.frame = bay.translated_local(p).rotated_local(Vector3.UP, _rng.randf_range(-0.59, 0.59))
+	var canvas := TRIM.lerp(Color("da7336"), _rng.randf())
+	_g.stamp("hull", Vector3.ZERO, Vector3(13, 1.88, 4.15), TRIM)
+	_g.box(Vector3(-1, 1.04, 0), Vector3(4, 0.62, 2.5), TRIM)
+	_g.box(Vector3(-1, 1.17, 0), Vector3(3.66, 0.17, 2.55), GLASS)
+	_g.stamp("pole", Vector3(0, 8, 0), Vector3(0.145, 16, 0.145), METAL)
+	_g.box(Vector3(-2.71, 2.2, 0), Vector3(5.65, 0.09, 0.12), METAL)
+	_g.stamp("sail", Vector3(-0.13, 2.26, 0), Vector3(5.5, 13, 1.5), TRIM, Basis(Vector3.UP, PI))
+	_g.stamp("sail", Vector3(0.19, 1.75, 0), Vector3(6, 11, 2.6), canvas)
+	_g.frame = bay
 
 
 func _lighthouse(p: Vector3) -> void:
 	_g.frame = Transform3D(Basis.IDENTITY, p)
-	var red := Color("#f34b3a")
-	_g.stamp("pole", Vector3.ZERO, Vector3(34, 6, 34), Color("#6e7d83"))
-	for i in 26:
-		var angle := Basis(Vector3.UP, i * TAU / 26)
-		var rock := angle * Vector3(0, 0, _rng.randf_range(15, 19))
-		var tilt := angle.rotated(Vector3.RIGHT, _rng.randf_range(0.0, 0.6))
-		_g.box(rock, Vector3(5.5, _rng.randf_range(3.5, 7), 5), METAL.lightened(_rng.randf_range(0.05, 0.33)), tilt)
+	var red := Color("ce392b")
+	var bone := Color("eee2d1")
+	_g.stamp("masonry", Vector3.ZERO, Vector3(34, 6, 34), Color("81786f"))
+	for i in 68:
+		var angle := Basis(Vector3.UP, i * 2.39996)
+		var rock := angle * Vector3(0, 0, _rng.randf_range(15, 21))
+		var tilt := angle.rotated(Vector3.RIGHT, _rng.randf_range(-0.55, 0.6))
+		var scale := _rng.randf_range(4.7, 7.4)
+		var shade := Color("4f4741").lerp(Color("817e74"), _rng.randf())
+		_g.stamp("basalt", rock, Vector3(scale, _rng.randf_range(4.5, 8), scale), shade, tilt)
+	_g.stamp("masonry", Vector3.UP * 3.35, Vector3(12.6, 1.9, 12.6), METAL)
 	for i in 5:
-		var w := 10.5 - 0.85 * i
-		_g.stamp("pole", Vector3.UP * (i * 5.9 + 5.7), Vector3(w, 6, w), TRIM if i % 2 == 0 else red)
-		_g.box(Vector3(0, i * 5.9 + 5.7, w * 0.5 - 0.26), Vector3(1.3, 2.8, 0.78), METAL)
-	_g.stamp("pole", Vector3.UP * 32.7, Vector3(11, 1.2, 11), METAL)
+		var w := 10.5 * pow(0.918, i)
+		var y := i * 5.9 + 5.7
+		_g.stamp("masonry", Vector3.UP * y, Vector3(w, 6, w), bone if i % 2 == 0 else red)
+		_g.stamp("pole", Vector3.UP * (y + 2.85), Vector3(w * 0.94, 0.14, w * 0.94), bone)
+		for side in 4:
+			var turn := Basis(Vector3.UP, side * PI / 2.0)
+			var window := Vector3(0, y, w * 0.48)
+			_g.box(turn * window, Vector3(1.27, 2.71, 0.42), bone, turn)
+			_g.box(turn * (window + Vector3.BACK * 0.21), Vector3(1.04, 2.5, 0.13), METAL, turn)
+			_g.box(turn * (window + Vector3.BACK * 0.29), Vector3(0.062, 2.5, 0.08), bone, turn)
+			_g.box(turn * (window + Vector3(0, 0.32, 0.29)), Vector3(1.01, 0.08, 0.08), bone, turn)
+			_g.box(turn * (window + Vector3(0, -1.35, 0.09)), Vector3(1.56, 0.18, 0.63), bone, turn)
+	_g.stamp("pole", Vector3.UP * 32.1, Vector3(9.0, 0.72, 9.0), bone)
+	_g.stamp("pole", Vector3.UP * 32.7, Vector3(11, 0.67, 11), METAL)
+	_g.stamp("pole", Vector3.UP * 33.26, Vector3(6.9, 0.62, 6.9), red)
 	_g.stamp("pole", Vector3.UP * 35.2, Vector3(5.65, 4, 5.65), YELLOW)
-	for i in 8:
-		var turn := Basis(Vector3.UP, TAU * i / 8)
-		_g.box(turn * Vector3(0, 35.2, 2.8), Vector3(0.36, 4, 0.36), METAL, turn)
-		_g.box(turn * Vector3(0, 33.96, 5.4), Vector3(0.15, 1.4, 0.15), METAL, turn)
-		var rail := turn.rotated(Vector3.UP, PI / 8)
-		_g.box(rail * Vector3(0, 34.62, 5), Vector3(4.3, 0.18, 0.18), METAL, rail)
+	_g.stamp("fixture", Vector3.UP * 35.2, Vector3(5.2, 3.9, 5.2), TRIM)
+	_g.stamp("pole", Vector3.UP * 37.18, Vector3(7.7, 0.37, 7.7), METAL)
+	for i in 16:
+		var turn := Basis(Vector3.UP, TAU * i / 16)
+		if i % 2 == 0:
+			_g.box(turn * Vector3(0, 35.2, 2.96), Vector3(0.21, 4, 0.21), METAL, turn)
+		_g.box(turn * Vector3(0, 33.8, 5.34), Vector3(0.11, 1.63, 0.11), METAL, turn)
+		var rail := turn.rotated(Vector3.UP, PI / 16)
+		for h: float in [33.81, 34.56]:
+			_g.box(rail * Vector3(0, h, 5.25), Vector3(2.15, 0.115, 0.115), METAL, rail)
 	_g.stamp("peak", Vector3.UP * 39.2, Vector3(8, 4, 8), red)
-	_g.stamp("pole", Vector3.UP * 42.5, Vector3(0.35, 5, 0.35), METAL)
+	_g.stamp("pole", Vector3.UP * 42.5, Vector3(0.2, 5, 0.2), METAL)

@@ -9,6 +9,7 @@ const Dashboard := preload("res://game/ui/hud.gd")
 const STOPPED := 3.0
 
 var car := preload("res://game/vehicle/car.gd").new()
+var daylight := preload("res://game/world/daylight.gd").new()
 var district := preload("res://game/world/district.gd").new()
 var camera := preload("res://game/core/chase_camera.gd").new()
 var director := preload("res://game/ai/director.gd").new()
@@ -38,11 +39,15 @@ func _ready() -> void:
 	_spawn = _vector(settings.spawn)
 	_heading = deg_to_rad(settings.heading_degrees)
 	Commands.install()
-	add_child(preload("res://game/world/daylight.gd").new())
+	add_child(daylight)
 	add_child(district)
 	district.build(data.district)
 	add_child(car)
 	car.setup(_model)
+	if daylight.can_switch:
+		var surfaces := car.reflective_surfaces().duplicate()
+		surfaces.append_array(district.road_surfaces)
+		district.reflections.attach(surfaces, daylight.SUN)
 	car.impact.connect(func(strength: float): _crash = maxf(_crash, strength))
 	add_child(player)
 	player.setup({"id":"player", "color":"#ff7040"}, _spawn, 0)
@@ -66,9 +71,22 @@ func _ready() -> void:
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	hud.setup(data.district, language)
 	hud.change_language.connect(_cycle_language)
+	hud.change_graphics.connect(_toggle_graphics)
 	hud.submitted.connect(func(id: String, line: String): _ask(people[id], "chat", line))
 	_recover()
+	district.reflections.set_enabled(daylight.high_quality, focus())
 	_apply_language()
+
+
+func _toggle_graphics() -> void:
+	if not daylight.can_switch:
+		return
+	daylight.set_quality(not daylight.high_quality)
+	district.reflections.set_enabled(daylight.high_quality, focus())
+	hud.present(snapshot(), 0.0)
+	if not hud.paused and not hud.help:
+		hud.notify(hud.state.graphics, Dashboard.SEA, 1.8)
+
 
 func _cycle_language() -> void:
 	language.select(language.next_code(), true)
@@ -92,6 +110,9 @@ func _input(event: InputEvent) -> void:
 			hud.end_chat()
 			get_viewport().set_input_as_handled()
 		return
+	if event is InputEventMouseButton and event.pressed and driving and car.speed_kph() <= STOPPED:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			camera.zoom(event.factor * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0))
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		camera.orbit(event.relative)
 	if not event is InputEventKey or not event.pressed or event.echo:
@@ -133,6 +154,7 @@ func _physics_process(dt: float) -> void:
 	alert = maxf(0.0, alert-dt)
 	_update_people(dt)
 	var at := focus()
+	district.reflections.follow(at)
 	deliveries.check(at)
 	var speed := car.speed_kph() if driving else 0.0
 	var facing := car.global_basis.z
@@ -368,6 +390,8 @@ func snapshot() -> Dictionary:
 	if companion:
 		rider = language.line("ride.following" if companion.visible else "ride.seated") % language.localize(companion.profile.name)
 	return {
+		"graphics":language.line("graphics.quality" if daylight.high_quality else "graphics.performance"),
+		"can_switch":daylight.can_switch,
 		"district":language.localize(settings.district), "online":director.is_online(),
 		"money":deliveries.balance, "completed":deliveries.done.size(), "total":people.size(), "alert":alert, "ai":director.mode_label(language.code),
 		"driving":driving, "speed":speed, "gear":gear, "limit":_model.drive.top_speed_kph,

@@ -2,6 +2,9 @@
 ## meshes and each city block gets its own culling bounds and physics body.
 extends RefCounted
 
+const Road := preload("res://game/world/road_material.gd")
+const Coastal := preload("res://game/world/coastal_meshes.gd")
+const LEAF_RANGE := 143.0
 const Language := preload("res://game/core/language.gd")
 
 
@@ -28,31 +31,107 @@ var _body: StaticBody3D
 var _meshes: Dictionary
 var _transforms: Dictionary
 var _colors: Dictionary
+var _distance := {"trim": 140.0, "detail": 135.0, "flax": 136.0, "fixture": 190.0, "blades": LEAF_RANGE}
+var _grain: ImageTexture
 
 
 func _init(root: Node3D) -> void:
 	_root = root
+	# Single seamless texture for weathering, water ripples and trunk bark.
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.135
+	noise.fractal_octaves = 4
+	var texture := noise.get_seamless_image(256, 256)
+	texture.generate_mipmaps()
+	_grain = ImageTexture.create_from_image(texture)
 	var pole := CylinderMesh.new()
-	pole.radial_segments = 8
+	pole.radial_segments = 16
 	pole.rings = 0
+	var masonry := CylinderMesh.new()
+	masonry.top_radius = 0.459
+	masonry.radial_segments = 36
+	masonry.rings = 0
 	var peak := CylinderMesh.new()
 	peak.top_radius = 0.0
-	peak.radial_segments = 7
+	peak.radial_segments = 14
 	peak.rings = 0
-	var frond := PrismMesh.new()
-	frond.size = Vector3.ONE
+	var canvas := _surface(0.58, 0.02)
+	canvas.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var bush := SphereMesh.new()
-	bush.radial_segments = 7
-	bush.rings = 3
-	_meshes = { "box": BoxMesh.new(), "pole": pole, "peak": peak, "frond": frond, "bush": bush }
+	bush.radial_segments = 9
+	bush.rings = 4
+	var plaster := _shader(preload("res://game/world/facade.gdshader"))
+	var windows := _shader(preload("res://game/world/storefront.gdshader"))
+	var shop := _shader(preload("res://game/world/storefront.gdshader"))
+	shop.set_shader_parameter("retail", true)
+	var greenery := _shader(preload("res://game/world/palms.gdshader"))
+	var bark := _shader(preload("res://game/world/palms.gdshader"))
+	bark.set_shader_parameter("trunk", true)
+	var enamel := _shader(preload("res://game/world/joinery.gdshader"))
+	var metal := _shader(preload("res://game/world/joinery.gdshader"))
+	metal.set_shader_parameter("aluminum", true)
+	var paint := _surface(0.72, 0.06)
+	var steel := _surface(0.28, 0.64)
+	var strip := _surface(0.27, 0.08)
+	strip.emission_enabled = true
+	strip.emission = Color("ffe2b5")
+	strip.emission_energy_multiplier = 2.25
+	var light := _surface(0.21, 0.0)
+	light.emission_enabled = true
+	light.emission = Color("26f8a5")
+	light.emission_energy_multiplier = 1.78
+	_add("wall", BoxMesh.new(), plaster)
+	_add("pane", QuadMesh.new(), windows)
+	_add("shop", QuadMesh.new(), shop)
+	_add("aluminum", BoxMesh.new(), metal)
+	_add("trim", BoxMesh.new(), steel)
+	_add("detail", BoxMesh.new(), paint)
+	_add("fixture", BoxMesh.new(), strip)
+	_add("light", pole.duplicate(), light)
+	var stop := light.duplicate()
+	stop.emission = Color("ff2a10")
+	_add("stop", pole.duplicate(), stop)
+	_add("box", BoxMesh.new(), enamel)
+	_add("pole", pole, steel)
+	_add("peak", peak, paint)
+	_add("masonry", masonry, _shader(preload("res://game/world/shore.gdshader")))
+	_add("sail", Coastal.sail(), canvas)
+	_add("hull", Coastal.hull(), canvas)
+	_add("basalt", Coastal.basalt(), _shader(preload("res://game/world/shore.gdshader")))
+	_add("bush", bush, paint)
+	_add("blades", Coastal.frond(), greenery)
+	_add("distant_leaves", Coastal.frond_lod(), greenery)
+	_add("towers", BoxMesh.new(), _shader(preload("res://game/world/skyline.gdshader")))
+	_add("trunk", Coastal.trunk(), bark)
+	_add("flax", Coastal.flax(), greenery)
+	_add("sea", BoxMesh.new(), _shader(preload("res://game/world/littoral.gdshader")))
+	_add("sidewalk", BoxMesh.new(), Road.create("sidewalk", _grain))
+
+
+func _add(key: String, mesh: Mesh, surface: Material) -> void:
+	if mesh is PrimitiveMesh:
+		mesh.material = surface
+	else:
+		mesh.surface_set_material(0, surface)
+	_meshes[key] = mesh
+	_transforms[key] = []
+	_colors[key] = []
+
+
+func _shader(program: Shader) -> ShaderMaterial:
+	var surface := ShaderMaterial.new()
+	surface.shader = program
+	surface.set_shader_parameter("grain", _grain)
+	return surface
+
+
+func _surface(roughness: float, metallic: float) -> StandardMaterial3D:
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
-	paint.roughness = 0.88
-	for key in _meshes:
-		_meshes[key].material = paint
-		_transforms[key] = []
-		_colors[key] = []
+	paint.roughness = roughness
+	paint.metallic = metallic
+	return paint
 
 
 func begin(title: String) -> void:
@@ -77,9 +156,23 @@ func finish() -> void:
 			batch.set_instance_color(i, _colors[key][i])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
+		node.name = key
+		node.visibility_range_end = _distance.get(key, 0.0)
+		if key == "distant_leaves":
+			node.visibility_range_begin = LEAF_RANGE
+		if key in ["trim","detail","fixture","light","stop","flax","pane","shop","sea","paint","towers","distant_leaves"]:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_body.add_child(node)
 		_transforms[key].clear()
 		_colors[key].clear()
+
+
+func ridgeline(limit: float) -> void:
+	var coast := MeshInstance3D.new()
+	coast.mesh = Coastal.ridgeline(limit)
+	coast.material_override = _shader(preload("res://game/world/shore.gdshader"))
+	coast.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_body.add_child(coast)
 
 
 func box(p: Vector3, size: Vector3, tint: Color, basis := Basis.IDENTITY) -> void:
@@ -88,10 +181,13 @@ func box(p: Vector3, size: Vector3, tint: Color, basis := Basis.IDENTITY) -> voi
 
 func stamp(kind: String, p: Vector3, size: Vector3, tint: Color, basis := Basis.IDENTITY) -> void:
 	# The built-in cylinder mesh has height 2 and diameter 1.
-	if kind == "pole" or kind == "peak":
+	if kind == "pole" or kind == "peak" or kind == "light" or kind == "stop" or kind == "masonry":
 		size.y *= 0.5
 	_transforms[kind].append(frame * Transform3D(basis.scaled_local(size), p))
 	_colors[kind].append(tint)
+	if kind == "blades":
+		_transforms.distant_leaves.append(_transforms.blades.back())
+		_colors.distant_leaves.append(tint)
 
 
 func solid(p: Vector3, size: Vector3, tint: Color) -> void:
@@ -101,22 +197,10 @@ func solid(p: Vector3, size: Vector3, tint: Color) -> void:
 	collider(p, shape)
 
 
-func asphalt(width: float, tint: Color) -> void:
-	# One seamless, mipmapped noise tile. No external art or per-frame updates.
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.37
-	noise.fractal_octaves = 2
-	var grain := noise.get_seamless_image(256, 256).get_data()
-	for i in grain.size():
-		grain[i] = 167 + (grain[i] >> 2)
-	var tile := Image.create_from_data(256, 256, false, Image.FORMAT_L8, grain)
-	tile.generate_mipmaps()
-	var surface := StandardMaterial3D.new()
-	surface.albedo_color = tint
-	surface.albedo_texture = ImageTexture.create_from_image(tile)
-	surface.uv1_scale = Vector3(width / 7, width / 7, 1)
-	surface.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	surface.roughness = 0.92
+func roads(width: float, axes: Array) -> Array[ShaderMaterial]:
+	var markings := Road.create("paint", _grain, axes)
+	_add("paint", BoxMesh.new(), markings)
+	var surface := Road.create("asphalt", _grain, axes)
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(width, 1, width)
 	mesh.material = surface
@@ -127,6 +211,7 @@ func asphalt(width: float, tint: Color) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = mesh.size
 	collider(ground.position, shape)
+	return [surface, markings]
 
 
 func collider(p: Vector3, shape: Shape3D) -> void:

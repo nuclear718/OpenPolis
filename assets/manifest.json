@@ -55,5 +55,36 @@
     "source": "https://github.com/google/fonts/tree/main/ofl/notosansjp",
     "notice": "assets/fonts/Noto-OFL.txt",
     "changes": "Static instance of NotoSansJP[wght].ttf at wght=600 via fontTools varLib.instancer --update-name-table."
+  },
+  {
+    "files": [
+      "assets/surfaces/asphalt_02_arm_1k.jpg",
+      "assets/surfaces/asphalt_02_diff_2k.jpg",
+      "assets/surfaces/asphalt_02_nor_gl_2k.jpg"
+    ],
+    "author": "Rob Tuytel",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/asphalt_02",
+    "changes": "Unmodified JPEG base color, OpenGL normal and packed AO/roughness/metalness maps. Wetness and markings are shaded in engine."
+  },
+  {
+    "files": [
+      "assets/surfaces/concrete_floor_02_arm_1k.jpg",
+      "assets/surfaces/concrete_floor_02_diff_1k.jpg",
+      "assets/surfaces/concrete_floor_02_nor_gl_1k.jpg"
+    ],
+    "author": "Rob Tuytel",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/concrete_floor_02",
+    "changes": "Unmodified JPEG base color, OpenGL normal and packed AO/roughness/metalness maps. Joints and weathering are shaded in engine."
+  },
+  {
+    "files": [
+      "assets/sky/evening_road_01_puresky_2k.hdr"
+    ],
+    "author": "Sergej Majboroda and Jarod Guest (sky edits)",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/evening_road_01_puresky",
+    "changes": "Unmodified 2K Radiance HDR panorama. The sky shader rotates and grades the sky and adds a solar disk."
   }
 ]
