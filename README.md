@@ -1,33 +1,49 @@
-# OpenPolis
+# ![OpenPolis](docs/screenshots/openpolis.jpg)
 
-[![Verify and package](https://github.com/nuclear718/OpenPolis/actions/workflows/verify.yml/badge.svg)](https://github.com/nuclear718/OpenPolis/actions/workflows/verify.yml)
-[![Godot 4.6.3](https://img.shields.io/badge/Godot-4.6.3-346c93)](https://godotengine.org/download/archive/4.6.3-stable/)
+<p align="center">
+  <a href="#play"><strong>Download a build</strong></a> &nbsp;·&nbsp;
+  <a href="#run-from-source">Run from source</a> &nbsp;·&nbsp;
+  <a href="#meet-the-locals">Meet&nbsp;the&nbsp;locals</a> &nbsp;·&nbsp;
+  <a href="#repaint-the-sol-07">Repaint&nbsp;the&nbsp;car</a> &nbsp;·&nbsp;
+  <a href="#contribute"><strong>Contribute</strong></a>
+</p>
 
-**OpenPolis is an open-source driving sandbox built with Godot 4 and Jolt Physics.** The morning crew at Sunport Lighthouse is waiting for coffee. Take the coastal road, or aim the Sol 07 at the yellow arrows and fly over the intersection.
+**The lighthouse crew is waiting for coffee. Someone put a three-metre ramp in your lane.**
 
-Explore a 500 × 500 m coastal district on foot or by car. Pick up passengers and take deliveries from four residents across 16 blocks. This single-player slice works offline.
+Welcome to Sunport, the first 16 blocks of **OpenPolis**, an open-source driving game built with Godot 4 and Jolt Physics. You start outside Coral Cafe in a red Sol 07. Take Yun along for the delivery, slide around the corner by Tide Market, or get out and walk the waterfront.
 
-**English · Traditional Chinese · Japanese**
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/airborne.jpg">
+  <img src="docs/screenshots/first-brew.webp" width="100%" alt="The Sol 07 accelerates up the yellow arrows, clears the ramp and lands on the road to the lighthouse.">
+</picture>
 
-Press **L** or click the language name in the upper right to switch languages during play or while paused. The game starts in English and remembers your choice.
+*First Brew, filmed in the game with a tracking camera. [Open the full-size still](docs/screenshots/airborne.jpg).*
 
-![The Sol 07 and its reflection on the wet asphalt outside Tide Market](docs/screenshots/sunport.png)
+This **early single-player build** has one car, four residents and a 500 × 500 m district. Every delivery works offline. The car, streets and stories live in [editable JSON files](data), so you can try your first change before you learn GDScript.
+
+**Help shape the next block.** [Tell us how the Sol handles](#contribute) on your favourite corner. [Write a delivery](#more-ways-to-experiment) for a local. Or [propose a street detail](https://github.com/nuclear718/OpenPolis/issues/new?template=03-asset.yml) from your part of the world that you'd like to build in Sunport.
 
 ## Play
 
-**Download a desktop build.** Sign in to GitHub, open the latest successful [main branch build](https://github.com/nuclear718/OpenPolis/actions/workflows/verify.yml?query=branch%3Amain), and download **OpenPolis-desktop** under Artifacts. Unzip it, then extract the archive for your platform. Builds expire after 14 days.
+**[Find the latest successful build on main](https://github.com/nuclear718/OpenPolis/actions/workflows/verify.yml?query=branch%3Amain)**
+
+Sign in to GitHub, open a run with a green check and download **OpenPolis-desktop** under **Artifacts**. Unzip it, then extract the archive for your platform. Test builds expire after 14 days.
 
 | Platform | Launch |
 | --- | --- |
-| macOS, Apple silicon or Intel | Open `OpenPolis.app`. The app is ad hoc signed and unnotarized. |
 | Windows x64 | Run `OpenPolis.exe`. The executable is unsigned. |
+| macOS, Apple silicon or Intel | Open `OpenPolis.app`. The app is ad hoc signed and unnotarized. |
 | Linux x86-64 | Run `./OpenPolis.x86_64` with `OpenPolis.pck` in the same directory. |
 
-If your operating system blocks a test build, you can run from source.
+If a build has expired or your operating system blocks it, [run from source](#run-from-source).
+
+**Preview the game in [English](docs/screenshots/drive.png) · [繁體中文](docs/screenshots/drive-zh-TW.png) · [日本語](docs/screenshots/drive-ja.png)**
+
+The game starts in English. Press **L** or click the language name in the upper right to switch mid-delivery, even while paused. Your choice carries over to your next session.
 
 ### Run from source
 
-Requires Git and Python 3.9 or later.
+With Git and Python 3.9 or later installed, run these commands in a terminal. On Windows, use `py -3 tools/run.py` for the last line.
 
 ```sh
 git clone https://github.com/nuclear718/OpenPolis.git
@@ -35,71 +51,161 @@ cd OpenPolis
 python3 tools/run.py
 ```
 
-On Windows, use `py -3 tools/run.py`. The launcher downloads Godot 4.6.3, verifies its SHA-256 checksum, and caches it in `~/.cache/openpolis`. It also supports Linux ARM64.
+The [launcher](tools/run.py) downloads Godot 4.6.3, verifies its SHA-256 checksum and caches it in `~/.cache/openpolis`. It also supports Linux ARM64.
 
-Already have [Godot 4.6.3 Standard](https://godotengine.org/download/archive/4.6.3-stable/)? Import [project.godot](project.godot) and press **F5**, or set the `GODOT` environment variable to your executable.
+Already have [Godot 4.6.3 Standard](https://godotengine.org/download/archive/4.6.3-stable/)? Import [project.godot](project.godot) and press **F5**, or set `GODOT` to the executable path.
 
-To choose a language for one session, run `python3 tools/run.py -- --language=ja`. Supported codes are `en`, `zh_TW`, and `ja`.
-
-### Graphics
-
-Park at the first intersection and press **F2** to hide the HUD. Scroll up to zoom in, then drag with the right mouse button to watch the storefronts move across the paintwork. Drive away to return to the chase camera. [See a close-up of the split-spoke wheels](docs/screenshots/alloy.png).
-
-The default **High quality** mode uses Godot Forward+ with soft shadows, volumetric fog, screen-space reflections and indirect lighting. A shader traces single reflections against nearby building shapes for the bodywork, wheels, glass and puddles. It approximates off-screen buildings and does not require hardware ray tracing. Store interiors are decorative.
-
-Press **F3** to switch between **High quality** and **Performance** for this session, even while paused. Performance keeps the sky, textured surfaces and shorter-range shadows. To start in this mode, run `python3 tools/run.py -- --graphics=performance`. For the lighter Mobile renderer, use `python3 tools/run.py --rendering-method mobile`. That renderer always uses Performance.
+To try a language for one session, run `python3 tools/run.py -- --language=ja`. Use `en`, `zh_TW` or `ja`.
 
 ## Your first delivery
 
-1. Press **Q** at the starting point to accept Yun's *First Brew* delivery. To bring her along, press **G** and wait for her to board.
-2. Hold **W** to drive north. Line up with the ramp, then brake as you approach the lighthouse. Enter the gold ring to earn $120.
-3. Press **Tab** to find the next resident. Each delivery pays once per session. Complete all four to earn $440.
+1. **Pick up the order.** Press **Q** at the starting point to accept *First Brew*. Press **G** if you want company. Wait for Yun to walk over and get in.
+2. **Take the jump.** Hold **W** straight out of the intersection. The yellow arrows line up with your lane. Keep the wheels straight as you land.
+3. **Find the gold ring.** Brake with **S** as you approach the waterfront. Enter the ring opposite the lighthouse to earn **$120**.
 
-![Driver's view with the map, speedometer, nearby resident and available actions](docs/screenshots/drive.png)
+<p align="center">
+  <a href="docs/screenshots/approach.jpg"><img src="docs/screenshots/approach.jpg" width="49%" alt="The chase camera shows Yun on board, the active order and the ramp ahead at 87 km/h."></a>
+  <a href="docs/screenshots/arrival.jpg"><img src="docs/screenshots/arrival.jpg" width="49%" alt="The gold delivery ring on the north quay, directly in front of the lighthouse."></a>
+</p>
 
-| Control | Action |
+**Try a second run.** Press **R** to return to the cafe with your progress intact. This time, turn at Tide Market and tap **Space** to break traction. How soon can you straighten out without touching the curb?
+
+<details>
+<summary><strong>Keyboard and mouse controls</strong></summary>
+
+| Input | Action |
 | --- | --- |
 | WASD or arrow keys | Drive or walk. Hold S to brake, then reverse. |
-| Space | Tap the handbrake while turning to start a drift. |
+| Space | Apply the handbrake while turning to start a drift |
 | E / Shift | Enter or exit a stopped car / sprint on foot |
 | Right mouse drag / C | Look around / look behind |
-| Mouse wheel | Zoom the camera while stopped in the car |
-| F3 | Switch graphics mode on Forward+ |
+| Mouse wheel | Zoom while stopped in the car |
 | F / Enter / Esc | Talk to a nearby resident / send / cancel |
-| Q / G | Accept a delivery / invite or dismiss a passenger |
-| Tab / H / F2 | Toggle map / controls / HUD |
-| L | Cycle through the three languages |
-| Esc / R | Pause or resume / return to the start with progress intact |
+| Q / G | Ask for a delivery / invite or dismiss a passenger |
+| Tab / H | Toggle the map / controls guide |
+| F2 / F3 | Toggle the HUD / switch graphics quality on Forward+ |
+| L | Cycle languages outside the chat box |
+| Esc / R | Pause or resume / return to the start |
 
-Quitting resets deliveries and earnings.
+</details>
 
-## Residents and optional AI
+## Meet the locals
 
-Try asking “Any work?” or “Want a ride?” in chat. Offline dialogue uses keywords in all three languages. Residents can flee from a speeding car or report a crash. Reports raise the alert level. This version has no police pursuits.
+Press **Tab** to find the other residents. Each has one delivery for you. You can carry one order at a time and earn **$440** by finishing all four. Each pays once per session. Quitting resets jobs and earnings.
 
-For improvised dialogue, follow the [AI setup guide](docs/AI.md) to connect Ollama or an OpenAI-compatible service. The model can choose from a small set of actions. The game controls destinations and payouts. Chat stays on your device unless you configure a remote provider.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/yun.jpg" alt="Yun in her apron outside Coral Cafe."><br>
+      <strong>Yun · First Brew</strong><br>
+      Coral Cafe opens before dawn. Yun always saves a pot for the early shift at the docks. Take it north to the lighthouse for <strong>$120</strong>.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/bo.jpg" alt="Bo with his film camera near Tide Market."><br>
+      <strong>Bo · Opening Day</strong><br>
+      Between shifts selling fish at Tide Market, Bo photographs the old docks on film. His prints go on display today. Take them west to Port Gallery for <strong>$80</strong>.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/sora.jpg" alt="Sora in a pink cap on the sidewalk."><br>
+      <strong>Sora · Catch the Wind</strong><br>
+      Sora teaches at the Kite Club and can read the breeze in the clouds. Bring a spool of kite string east to the club for <strong>$140</strong>.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/tai.jpg" alt="Tai wearing blue headphones on a palm-lined street."><br>
+      <strong>Tai · Fan Mail</strong><br>
+      Last night's song requests came from across the sea. Tai hosts the late show on Wave Radio and writes back by hand. Deliver the letters south to Palm Post for <strong>$100</strong>.
+    </td>
+  </tr>
+</table>
 
-## Make a change
+### Give someone a lift
 
-Edit the JSON files in a source checkout and restart the game. The loader checks field types and references before it builds the district.
+Park beside someone whose delivery you haven't done yet. If Yun is still on board, press **G** to let her out. Press **F**, type **Any work?** and press **Enter**. Open the chat again and ask **Want a ride?** Watch your passenger walk to the car.
 
-- **Tune a drift.** Lower `steering.slide_grip` in [vehicle.json](data/vehicle.json) and try the same corner at the same speed.
-- **Redesign a block.** Change a shop sign, floor count, or facade color in [district.json](data/district.json).
-- **Add a resident.** Give them a unique ID in [npcs.json](data/npcs.json) and link their `quest_id` to a delivery in [quests.json](data/quests.json). Spawn and interaction settings live in [session.json](data/session.json).
-- **Translate a line.** See the [localization guide](docs/LOCALIZATION.md) for the `en`, `zh_TW`, and `ja` fields used by names, dialogue, signs, and quests.
+Offline dialogue recognizes keywords in all three languages. Residents can also react to your driving. Pass too close at speed and someone may run away. A witness can report a crash, raising your alert level. This build has no police pursuits.
+
+[Connect a local model or an OpenAI-compatible service](docs/AI.md) for improvised replies, or enable system speech with `OPENPOLIS_TTS=1`. A model can choose `say`, `follow`, `offer_quest`, `flee` or `report`. The game validates the action and owns the destination and payout. Chat stays on your device unless you configure a remote service.
+
+## A closer look at Sunport
+
+<p align="center">
+  <a href="docs/screenshots/sunport-aerial.jpg"><img src="docs/screenshots/sunport-aerial.jpg" width="49%" alt="The street grid seen from above the lighthouse, with the waterfront in the foreground."></a>
+  <a href="docs/screenshots/north-quay.jpg"><img src="docs/screenshots/north-quay.jpg" width="49%" alt="The red and white lighthouse, hotel and sailboats seen from the water."></a>
+</p>
+
+**From above the bay.** Trace the road inland from the lighthouse to find the jump. The full district is four blocks across. The mountains and towers on the far shore form the backdrop.
+
+<p align="center">
+  <a href="docs/screenshots/on-foot.jpg"><img src="docs/screenshots/on-foot.jpg" width="49%" alt="The driver steps out to meet Yun across the street from Wave Radio."></a>
+  <a href="docs/screenshots/split-spoke.jpg"><img src="docs/screenshots/split-spoke.jpg" width="49%" alt="Sunlight catches the milled edges of the split spokes, with a drilled brake disc and red caliper behind them."></a>
+</p>
+
+**At street level.** Park by the cafe and press **E** to explore on foot. Back in the car, press **F2** to hide the HUD, scroll up and drag with the right mouse button. Watch the shop windows slide across the paint and the polished edges of the wheels. Pull away to return to the chase camera.
+
+[Wet asphalt at Tide Market](docs/screenshots/sunport.png) · [Front wheel detail](docs/screenshots/alloy.png) · [First Brew in flight](docs/screenshots/airborne.jpg)
+
+<details>
+<summary><strong>How the reflections work and how to run on lighter hardware</strong></summary>
+
+The screenshots use Godot's **Forward+** renderer on **High quality**. We used a separate camera for the cinematic views. The two delivery screenshots show the standard chase camera and HUD.
+
+Soft shadows, volumetric fog, screen-space reflections and indirect lighting give the streets depth. A [reflection shader](game/world/street_ray.gdshaderinc) traces a single bounce against simplified nearby buildings, so a storefront outside the camera view can still appear in the paint, glass, wheels and puddles. This approximation runs without hardware ray tracing. Shop interiors are decorative.
+
+Press **F3** to switch between **High quality** and **Performance** for the session, even while paused. Performance retains the sky, textured surfaces and shorter-range shadows.
+
+- Start in Performance with `python3 tools/run.py -- --graphics=performance`.
+- Use the lighter Mobile renderer with `python3 tools/run.py --rendering-method mobile`. It always runs in Performance.
+
+</details>
+
+## Repaint the Sol 07
+
+What would you drive to the lighthouse? Try a fresh coat of paint on the Sol.
+
+<p align="center">
+  <a href="docs/screenshots/sol-vermilion.jpg"><img width="49%" src="docs/screenshots/sol-vermilion.jpg" alt="Stock vermilion Sol 07 with an ivory stripe outside Coral Cafe."></a>
+  <a href="docs/screenshots/sol-teal.jpg"><img width="49%" src="docs/screenshots/sol-teal.jpg" alt="The same Sol 07 in teal after editing only the paint field."></a>
+</p>
+
+Both shots use the same car, camera and light. In a [source checkout](#run-from-source), open [data/vehicle.json](data/vehicle.json), replace the original paint value with the teal one below, save and restart the game.
+
+```diff
+-  "paint": "#fa522b",
++  "paint": "#118c88",
+```
+
+### More ways to experiment
+
+The game checks the data before building the district. Restart after each edit to see what changed.
+
+| Try this | Where to look |
+| --- | --- |
+| Take the same corner at the same speed with `steering.slide_grip` set to `3.1`, then `2.6`. Compare how far the tail swings out. | [Vehicle tuning](data/vehicle.json) |
+| Give one storefront a new sign or facade color. Check the view from the opposite sidewalk. | [District](data/district.json) |
+| Write a new delivery for Bo. Keep the quest ID linked to Bo and test the destination on foot and by car. | [Residents](data/npcs.json) · [Deliveries](data/quests.json) · [Session settings](data/session.json) |
+| Rewrite a greeting. Press **F** nearby and send **Hello** offline. Press **L** outside chat and repeat to check the wording and fit. | [Resident greetings](data/npcs.json) · [Localization guide](docs/LOCALIZATION.md) |
 
 ## Contribute
 
-[Report a bug](https://github.com/nuclear718/OpenPolis/issues/new?template=02-bug.yml) · [Propose a feature](https://github.com/nuclear718/OpenPolis/issues/new?template=01-feature.yml) · [Submit an asset](https://github.com/nuclear718/OpenPolis/issues/new?template=03-asset.yml)
+**Your first contribution can be a playtest.** Pick a corner, take it twice and tell us where the car stopped doing what you expected. A short clip with the speedometer visible helps someone else repeat the turn.
 
-**Open an issue and agree on the design with a maintainer before starting a new feature.** Translation fixes, driving feedback, and regression tests are welcome. For bugs, include steps to reproduce the problem.
+[Share a playtest](https://github.com/nuclear718/OpenPolis/issues/new?title=%5BPlaytest%5D%20&body=Build%20and%20platform%0A%0AStreet%20or%20landmark%0A%0ASpeed%20and%20inputs%0A%0AWhat%20I%20expected%0A%0AWhat%20happened%0A%0AClip%20or%20screenshot%20%28optional%29%0A) · [Report a bug](https://github.com/nuclear718/OpenPolis/issues/new?template=02-bug.yml) · [Propose a feature](https://github.com/nuclear718/OpenPolis/issues/new?template=01-feature.yml) · [Submit an asset](https://github.com/nuclear718/OpenPolis/issues/new?template=03-asset.yml)
 
-Run `python3 tools/check.py` before opening a pull request. It checks asset provenance, imports the project, runs the tests, and verifies that an exported game pack starts. No model or API key is required. Share what you tested, disclose AI assistance, and personally review every change.
+### Open a pull request
 
-Read the [architecture](ARCHITECTURE.md), [playtest plan](docs/PLAYTEST.md), [contributing guide](CONTRIBUTING.md), and [code of conduct](CODE_OF_CONDUCT.md) in Traditional Chinese.
+1. **Choose one change.** For a new feature, [search the issues](https://github.com/nuclear718/OpenPolis/issues) and get explicit design approval from a maintainer in an issue before coding. Link that comment in your pull request. Documentation fixes can go straight to a pull request.
+2. **Test it.** Run `python3 tools/check.py` from the project root. It verifies asset sources, imports the game, runs the tests and launches an exported pack in all three languages. [One test drives the whole coffee run](tests/playthrough.gd) and checks the landing and payout. No API key is needed.
+3. **Show the result.** Include your setup, steps, results and anything you couldn't test. Play through behavior changes yourself. Add before-and-after captures or measurements for graphics and handling changes. Disclose AI assistance and personally review every change.
 
-## Licenses
+The [contributing guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [architecture overview](ARCHITECTURE.md), [playtest plan](docs/PLAYTEST.md) and issue forms are in Traditional Chinese.
 
-Code and documentation use the [MIT License](LICENSE). Original game data, art, and audio use [CC0 1.0](LICENSE-ASSETS). See [third-party notices](THIRD_PARTY.md) for the engine, fonts, Poly Haven surfaces and HDR sky.
+## Licenses and credits
 
-Record sources, authors, licenses, and modifications in the [asset manifest](assets/manifest.json). We reject ripped assets, leaked code, and material without clear redistribution rights.
+Code and documentation use the [MIT License](LICENSE). Original game data, artwork and audio use [CC0 1.0](LICENSE-ASSETS). See [third-party notices](THIRD_PARTY.md) for Godot, fonts, Poly Haven surfaces and the HDR sky.
+
+Record authors, sources, licenses and modifications in the [asset manifest](assets/manifest.json). We reject ripped assets, leaked code and material without clear redistribution rights.
+
+[![Verify and package](https://github.com/nuclear718/OpenPolis/actions/workflows/verify.yml/badge.svg)](https://github.com/nuclear718/OpenPolis/actions/workflows/verify.yml)
+[![Godot 4.6.3](https://img.shields.io/badge/Godot-4.6.3-346c93)](https://godotengine.org/download/archive/4.6.3-stable/)

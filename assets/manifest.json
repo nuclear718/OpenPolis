@@ -29,6 +29,29 @@
   },
   {
     "files": [
+      "docs/screenshots/openpolis.jpg",
+      "docs/screenshots/first-brew.webp",
+      "docs/screenshots/airborne.jpg",
+      "docs/screenshots/approach.jpg",
+      "docs/screenshots/arrival.jpg",
+      "docs/screenshots/north-quay.jpg",
+      "docs/screenshots/sunport-aerial.jpg",
+      "docs/screenshots/on-foot.jpg",
+      "docs/screenshots/split-spoke.jpg",
+      "docs/screenshots/yun.jpg",
+      "docs/screenshots/bo.jpg",
+      "docs/screenshots/sora.jpg",
+      "docs/screenshots/tai.jpg",
+      "docs/screenshots/sol-vermilion.jpg",
+      "docs/screenshots/sol-teal.jpg"
+    ],
+    "author": "OpenPolis contributors",
+    "license": "CC0-1.0",
+    "source": "OpenPolis at e5918b8, Sunport district and Sol 07 rendered in Godot 4.6.3 Forward+.",
+    "changes": "AI-assisted camera and input scripts. In-engine cover lettering uses Barlow Condensed and Noto Sans TC. First Brew is a 20 fps WebP encoded with FFmpeg from a driving run. The paint comparison changes only vehicle.json paint to #118c88 in a local copy."
+  },
+  {
+    "files": [
       "assets/fonts/BarlowCondensed-BoldItalic.ttf"
     ],
     "author": "The Barlow Project Authors",

@@ -6,4 +6,5 @@
 *.ttf binary
 *.woff2 binary
 *.jpg binary
+*.webp binary
 *.hdr binary
