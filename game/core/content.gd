@@ -2,7 +2,7 @@ extends RefCounted
 ## Validate all files and cross-file references before the scene builds anything.
 
 const Language := preload("res://game/core/language.gd")
-const FILES := ["district", "session", "vehicle", "quests", "npcs"]
+const FILES := ["district", "session", "vehicle", "quests", "npcs", "crowd"]
 const VEHICLE_RANGES := {
 	"mass_kg": [100, 10000],
 	"drive": {
@@ -65,7 +65,31 @@ static func validate(data: Dictionary) -> String:
 	issue = _session(data.session, data.district)
 	if not issue.is_empty():
 		return "session.json" + issue
+	issue = _crowd(data.crowd)
+	if not issue.is_empty():
+		return "crowd.json" + issue
 	return _people_and_jobs(data)
+
+
+static func _crowd(c: Dictionary) -> String:
+	if not _integer(c.get("count"), 0, 40):
+		return ".count: expected 0 to 40 pedestrians"
+	if not _integer(c.get("seed"), 0, 2147483647):
+		return ".seed: expected a nonnegative 32-bit integer"
+	var issue := _ranges(c, {"walk_speed": [.1, 3], "run_speed": [.1, 9], "run_chance": [0, 1],
+		"injury_speed": [.1, 20], "fatal_speed": [.2, 100]})
+	if not issue.is_empty():
+		return issue
+	if c.run_speed <= c.walk_speed:
+		return ".run_speed: must exceed walk_speed"
+	if c.fatal_speed <= c.injury_speed:
+		return ".fatal_speed: must exceed injury_speed"
+	if not c.get("colors") is Array or c.colors.is_empty():
+		return ".colors: expected a palette"
+	for color in c.colors:
+		if not _fields({"dye":color}, [], ["dye"]).is_empty():
+			return ".colors: expected #RRGGBB"
+	return _translated(c, ["injured", "dead"])
 
 
 static func _number(value: Variant, low: float, high: float) -> bool:

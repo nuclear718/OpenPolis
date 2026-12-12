@@ -35,6 +35,11 @@ func _run() -> void:
 		_motion(rig)
 		_seated(rig, "seated_driver" if i == 0 else "seated_passenger")
 		rig.free()
+		var walker := Resident.new()
+		root.add_child(walker)
+		walker.build(i, Color.CORAL, i)
+		_impact(walker, -1. if i%2 == 0 else 1.)
+		walker.free()
 	print("Character tests: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -109,3 +114,41 @@ func _seated(rig: Resident, mode: String) -> void:
 	rig.animate(0., "idle", STEP)
 	_check(rig._feet[0].is_visible_in_tree() and rig._feet[1].is_visible_in_tree()
 		and rig._head.global_position.y > 1.3, "standing pose restored on exit")
+
+
+func _impact(rig: Resident, side: float) -> void:
+	rig.animate(4., "run", .19)
+	var foot := rig._feet[0].global_transform
+	rig.fall_pose(0., side, false, STEP)
+	_check(rig._feet[0].global_transform.is_equal_approx(foot), "fall starts mid-stride")
+	for i in range(1, 31):
+		rig.fall_pose(i/30., side, false, STEP)
+	var breath := rig._chest.transform
+	rig.fall_pose(1., side, false, .28)
+	_check(rig._head.global_position.y < .25 and not rig._chest.transform.is_equal_approx(breath),
+		"injured walker breathes on the ground")
+	for i in range(29, -1, -1):
+		rig.fall_pose(i/30., side, false, STEP)
+	for frame in 40:
+		rig.animate(1.2, "injured", STEP)
+	_check(rig._hip.basis.is_equal_approx(Basis.IDENTITY) and rig._chest.rotation.x < -.18
+		and rig._head.global_position.y > 1., "recover to a hunched, limping gait")
+	var grounded := true
+	for i in 31:
+		rig.fall_pose(i/30., side, true, STEP)
+		for shoe in rig._feet:
+			grounded = grounded and shoe.global_position.is_finite() and shoe.global_position.y > .04
+	_check(grounded and rig._head.global_position.y < .21, "fall keeps ankles above the road")
+	var high_arm := 1 if side > 0 else 0
+	var wrist := rig._elbows[high_arm].to_global(Vector3.DOWN*.36)
+	var opposite := rig._shins[1-high_arm].global_position
+	_check(wrist.z > .44 and absf(opposite.x) > .38 and absf(rig._head.rotation.y) > .75,
+		"asymmetric final pose with bent knee, arm overhead and head turned")
+	var rest := rig._head.global_transform
+	rig.fall_pose(1., side, true, .5)
+	_check(rest.is_equal_approx(rig._head.global_transform)
+		and rig._portrait._skin.get_shader_parameter("blink") == 1.
+		and rig._portrait._eye.get_shader_parameter("blink") == 1., "still with eyes closed")
+	rig.animate(0., "idle", 0.)
+	_check(rig._head.global_position.y > 1.3 and absf(rig._shins[0].rotation.y) < .01,
+		"reused rig resets all rotations")

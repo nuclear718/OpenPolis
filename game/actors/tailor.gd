@@ -23,6 +23,7 @@ class JointPanel extends MeshInstance3D:
 			material_override.set_shader_parameter("pelvis_rotation", joint.get_parent().basis.transposed())
 
 
+var street := false
 var panels: Array[JointPanel] = []
 var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -100,6 +101,8 @@ func _join(base: int, rings: int, sides: int) -> void:
 
 func profile(rows: Array, tint: Color, surface := CLOTH, sides := 14, crease := 0.0,
 		exponent := 1.0, at := Vector3.ZERO, basis := Basis.IDENTITY) -> void:
+	if street:
+		sides = mini(sides, 16)
 	var base := _points.size()
 	var color := tint.srgb_to_linear()
 	for row: Vector4 in rows:
@@ -119,6 +122,9 @@ func profile(rows: Array, tint: Color, surface := CLOTH, sides := 14, crease := 
 
 func oval(at: Vector3, radii: Vector3, tint: Color, surface := SKIN,
 		basis := Basis.IDENTITY, sides := 10, rings := 6) -> void:
+	if street:
+		sides = mini(sides, 7)
+		rings = mini(rings, 5)
 	var rows := []
 	for i in rings:
 		var angle := lerpf(-1.47, 1.47, float(i)/(rings-1))
@@ -137,6 +143,8 @@ func tab(at: Vector3, radii: Vector3, tint: Color, surface := LEATHER, basis := 
 
 
 func piping(path: Array, radius: float, tint: Color, surface := CLOTH, sides := 6) -> void:
+	if street:
+		sides = mini(sides, 4)
 	var base := _points.size()
 	var color := tint.srgb_to_linear()
 	var x := Vector3.RIGHT
@@ -210,12 +218,15 @@ func drape(rows: Array, dye: Color, strength: float, seed: float, sides := 28,
 		surface := CLOTH) -> void:
 	var base := _points.size()
 	var color := dye.srgb_to_linear()
-	# Sample the contours closely enough to resolve narrow folds.
+	# Street outfits keep the exact same silhouette rows with fewer subdivisions.
+	if street:
+		sides = clampi(sides >> 1, 16, 32)
+	var spacing := .021 if street else .0085
 	var rings := [rows[0]]
 	for i in range(1, rows.size()):
 		var a: Vector4 = rows[i-1]
 		var b: Vector4 = rows[i]
-		var count := maxi(1, ceili((b.x-a.x)/.0085))
+		var count := maxi(1, ceili((b.x-a.x)/spacing))
 		for j in range(1, count+1):
 			rings.append(a.lerp(b, float(j)/count))
 	for row: Vector4 in rings:

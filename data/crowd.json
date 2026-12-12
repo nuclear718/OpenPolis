@@ -1,0 +1,15 @@
+{
+  "count": 18,
+  "seed": 718,
+  "walk_speed": 1.55,
+  "run_speed": 4.6,
+  "run_chance": 0.27,
+  "injury_speed": 1.2,
+  "fatal_speed": 15.0,
+  "colors": [
+    "#387d76", "#da7852", "#4b6484", "#9586b7", "#cfab68", "#ede6d7",
+    "#536354", "#993f45", "#e0b7a3", "#414054", "#74a5ba", "#916340"
+  ],
+  "injured": {"en": "Pedestrian injured", "zh_TW": "路人受傷", "ja": "歩行者が負傷しました"},
+  "dead": {"en": "Pedestrian killed", "zh_TW": "路人死亡", "ja": "歩行者が死亡しました"}
+}

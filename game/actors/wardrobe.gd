@@ -17,6 +17,12 @@ const CLOTH := Cut.CLOTH
 const KNIT := Cut.KNIT
 
 enum { COURIER, BARISTA, ARTIST, COACH, HOST }
+enum { TEE, TRACK, SHIRT, VARSITY }
+const TROUSERS := [DENIM, Color("343739"), Color("867459"), Color("46524c"),
+	Color("303341"), Color("50637a"), Color("51413e")]
+var _outfit := -1
+var _sleeves: Color
+var _leather: Color
 var m := Cut.new()
 var style: int
 var jacket: Color
@@ -27,13 +33,22 @@ var _shirt: Array
 var _trim: Color
 
 
-func _init(index: int, color: Color) -> void:
+func _init(index: int, color: Color, variant: int = -1) -> void:
 	style = index % 5
 	slim = style in [BARISTA, COACH]
 	jacket = color.lerp(Color("635e56"), .24).darkened(.14)
 	skin = [Color("b57851"), Color("9e6e56"), Color("955a40"), Color("bc8a68"), Color("a26850")][style]
 	pants = [INK, DENIM, Color("594738"), Color("352d39"), Color("2f3745")][style]
 	_trim = jacket.darkened(.32)
+	_sleeves = jacket
+	_leather = OXIDE if style == BARISTA else SOLE
+	if variant >= 0:
+		_outfit = variant % 4
+		m.street = true
+		pants = TROUSERS[(style*2 + variant) % TROUSERS.size()]
+		_leather = [SOLE, NIGHT, OXIDE][(style + 2*variant) % 3]
+		if _outfit == VARSITY:
+			_sleeves = SOLE.lerp(jacket, .16)
 
 
 func waistband(parent: Node3D) -> void:
@@ -69,9 +84,14 @@ func torso(parent: Node3D) -> void:
 		Vector4(.502, .129, .081, .015), Vector4(.51, .105, .073, .015),
 		Vector4(.518, .079, .067, .012), Vector4(.523, .06, .059, .011)
 	]
+	var loose := _outfit in [TEE, SHIRT]
+	if loose:
+		# Keep the hem clear of the hip as the knee rises during a sprint.
+		_shirt[0] = Vector4(-.023, .191, .144, .005)
+		_shirt.push_front(Vector4(-.034, .193, .145, .005))
 	m.drape(_shirt, jacket, .0055, style, 56)
 	# The ribbed hem glides over the waistband as the torso twists.
-	if style != BARISTA:
+	if not loose and (_outfit >= 0 or style != BARISTA):
 		m.profile([Vector4(-.028, .186, .141, .008), Vector4(-.024, .19, .144, .008),
 			Vector4(.008, .19, .144, .006), Vector4(.016, .184, .139, .005)],
 			_trim, KNIT, 38, .008, .78)
@@ -81,7 +101,9 @@ func torso(parent: Node3D) -> void:
 		Vector4(.564, .044*width, .047, .014), Vector4(.586, .044*width, .047, .014),
 		Vector4(.61, .044*width, .047, .014), Vector4(.631, .041, .044, .014)
 	], skin, SKIN, 32)
-	if style == BARISTA:
+	if _outfit >= 0:
+		_street_top()
+	elif style == BARISTA:
 		_apron()
 	else:
 		_zipper()
@@ -92,6 +114,36 @@ func torso(parent: Node3D) -> void:
 	_collar()
 	_yoke()
 	m.bind(parent, "Outerwear")
+
+
+func _street_top() -> void:
+	# The four cuts share the moving torso but have their own fastenings,
+	# sleeves and necklines. Keep all job-specific props with their owners.
+	if _outfit == TRACK:
+		_zipper()
+	elif _outfit == TEE:
+		_patch(.084, .29, .083, .094, .004, jacket.darkened(.08), CLOTH, _trim)
+	else:
+		var line := []
+		var first := -.031 if _outfit == SHIRT else .013
+		for i in 32:
+			line.append(_surface(0., lerpf(first, .497, i/31.), .006))
+		m.band(line, .014, .002, Vector3.RIGHT, jacket.darkened(.09))
+		var snaps := _outfit == VARSITY
+		for i in 6:
+			var at := _surface(0., .057 + i*.081, .01)
+			var r := .008 if snaps else .005
+			m.oval(at, Vector3(r,r,.0035), GOLD if snaps else SOLE, METAL if snaps else HIDE)
+		if snaps:
+			for side in [-1., 1.]:
+				var welt := []
+				for i in 9:
+					welt.append(_surface(side*(.077+i*.007), .08+i*.016, .006))
+				m.band(welt, .009, .003, Vector3.RIGHT, _sleeves, HIDE)
+		else:
+			for side in [-1., 1.]:
+				_patch(.093*side, .279, .095, .1, .004, jacket.darkened(.06), CLOTH, _trim)
+				_patch(.093*side, .355, .101, .03, .009, jacket.lightened(.05), CLOTH, _trim)
 
 
 func _yoke() -> void:
@@ -109,6 +161,8 @@ func _yoke() -> void:
 			var x := (.163 if slim else .186)*i/21.
 			back.append(_surface(side*x, .38+.034*(i/21.), .003, true))
 		m.piping(back, .002, _trim)
+		if _outfit >= 0:
+			continue
 		for i in 21:
 			m.piping([back[i]+Vector3.UP*.004,
 				back[i].lerp(back[i+1], .62)+Vector3.UP*.004], .00084, jacket.lightened(.26), CLOTH, 4)
@@ -146,7 +200,8 @@ func _patch(x: float, y: float, width: float, height: float, depth: float,
 
 func _collar() -> void:
 	# Follow the slope from the nape to the base of the throat.
-	if style in [BARISTA, ARTIST]:
+	var crew_neck := _outfit != TRACK if _outfit >= 0 else style in [BARISTA, ARTIST]
+	if crew_neck:
 		# The turned edge folds back into the neck opening.
 		m.profile([Vector4(-.022, .107, .093, 0), Vector4(-.011, .094, .089, 0),
 			Vector4(.001, .084, .08, 0), Vector4(.019, .068, .067, 0),
@@ -159,6 +214,8 @@ func _collar() -> void:
 			var point := Vector3(.068*sin(a),.019,-.067*cos(a))
 			welt.append(Vector3(0,.511,.012)+point.rotated(Vector3.RIGHT,-.23))
 		m.piping(welt, .0019, jacket.lightened(.13), KNIT)
+		if _outfit in [TEE, VARSITY]:
+			return
 		# Pressed lapels. Mirrored patches have reversed winding.
 		for s in [-1., 1.]:
 			var rows := []
@@ -188,6 +245,7 @@ func _collar() -> void:
 
 
 func _zipper() -> void:
+	var short_zip := style == ARTIST and _outfit < 0
 	var tape := []
 	var teeth := []
 	for i in 39:
@@ -197,7 +255,7 @@ func _zipper() -> void:
 			base.z = -.142
 		if y > .418:
 			# Keep the zip tangent to the chest where it meets the collar.
-			if style == ARTIST:
+			if short_zip:
 				base.z = lerpf(-.126, -.083, smoothstep(.418, .503, y))
 			elif y < .468:
 				base.z = lerpf(-.126, -.118, (y-.418)/.05)
@@ -205,12 +263,12 @@ func _zipper() -> void:
 				base.z = lerpf(-.118, -.085, (y-.468)/.061)
 		tape.append(base)
 		teeth.append(base+Vector3.FORWARD*.004)
-	if style != ARTIST:
+	if not short_zip:
 		tape.append(Vector3(0, .529, -.081))
 		teeth.append(Vector3(0, .529, -.085))
 	m.band(tape, .011, .0025, Vector3.RIGHT, _trim)
 	m.piping(teeth, .0021, Color("5c5b58"), METAL)
-	for i in range(2, teeth.size()-1):
+	for i in range(2, teeth.size()-1, 3 if _outfit == TRACK else 1):
 		for k in 2:
 			var pt: Vector3 = teeth[i].lerp(teeth[i+1], k*.5)
 			m.piping([pt+Vector3(-.0028,0,0),pt+Vector3(.0028,.001,0)],
@@ -233,7 +291,7 @@ func _zipper() -> void:
 			welt[i] += Vector3.FORWARD*.003
 		m.piping(welt, .0029, INK)
 		m.tab(welt[6]+Vector3.FORWARD*.004, Vector3(.004, .012, .003), GOLD, METAL)
-	if style == ARTIST:
+	if short_zip or _outfit == TRACK:
 		return
 	for s in [-1., 1.]:
 		var trim := []
@@ -378,7 +436,7 @@ func _rucksack() -> void:
 func arm(upper: Node3D, forearm: Node3D, side: float) -> void:
 	# The wrist and biceps share a single contour through the elbow.
 	var w := .052 if slim else .059
-	var rolled := style in [BARISTA, ARTIST]
+	var rolled := _outfit == SHIRT if _outfit >= 0 else style in [BARISTA, ARTIST]
 	var rows := [
 		Vector4(-.526,.026,.031,0), Vector4(-.524,.028,.033,0),
 		Vector4(-.522,.042,.046,.0), Vector4(-.503,.042,.044,0),
@@ -402,16 +460,26 @@ func arm(upper: Node3D, forearm: Node3D, side: float) -> void:
 		Vector4(.052,w*.15,w*.16,.004)
 	]
 	var phase := 1.32*side + style*.79
-	if rolled:
+	if _outfit == TEE:
+		rows = rows.slice(23)
+	elif rolled:
 		rows = rows.slice(9)
-	m.drape(rows, jacket, .0056, phase, 32)
+	m.drape(rows, _sleeves, .0056, phase, 32)
 	var seam := []
 	for r: Vector4 in rows:
 		if r.x < -.005:
 			seam.append(Cut.cloth_point(r, side*1.97, .0056, phase))
-	m.piping(seam, .0018, jacket.lightened(.074))
-	if not rolled:
-		var accent := SOLE.darkened(.17)
+	m.piping(seam, .0018, _sleeves.lightened(.074))
+	if _outfit == TEE:
+		m.profile([Vector4(-.2,w*1.025,w*1.215,0), Vector4(-.181,w*1.023,w*1.21,0)],
+			_trim, KNIT, 20)
+		# The bare elbow bends on the same panel as the upper arm.
+		m.profile([Vector4(-.382,w*.68,w*.79,.005), Vector4(-.35,w*.81,w*.87,.005),
+			Vector4(-.323,w*.8,w*.85,.003), Vector4(-.303,w*.74,w*.81,.002),
+			Vector4(-.278,w*.75,w*.83,.001), Vector4(-.248,w*.84,w*.95,0),
+			Vector4(-.204,w*.9,w*1.02,0), Vector4(-.166,w*.86,w,.002)], skin, SKIN, 20)
+	elif not rolled:
+		var accent := _trim if _outfit == VARSITY else SOLE.darkened(.17)
 		for stripe in [-.144,-.124]:
 			m.profile([Vector4(stripe,w*1.075,w*1.25,.004), Vector4(stripe+.007,w*1.075,w*1.25,.004)],
 				accent, CLOTH, 24)
@@ -427,17 +495,19 @@ func arm(upper: Node3D, forearm: Node3D, side: float) -> void:
 		m.oval(Vector3((w+.005)*side,-.372,.018),Vector3(.003,.006,.006), OXIDE, HIDE)
 	m.bind(upper, "Sleeve", forearm)
 	# Individual extensor mass narrows into the distal ulna and wrist.
-	if rolled:
+	if rolled or _outfit == TEE:
 		m.profile([Vector4(-.271,.026,.032,-.001),Vector4(-.247,.028,.035,0),
 			Vector4(-.219,.028,.035,0),Vector4(-.189,.031,.036,.001),
 			Vector4(-.141,w*.72,w*.75,.003), Vector4(-.116,w*.768,w*.83,.005),
 			Vector4(-.088,w*.81,w*.872,.005),Vector4(-.063,w*.789,w*.82,.005)],
 			skin,SKIN,24)
-		if side < 0:
+		if side < 0 and _outfit < 0:
 			_watch(side)
 	else:
+		var extra := .005 if _outfit >= 0 else 0.
+		var fold := -.23 if _outfit >= 0 else -.215
 		m.profile([Vector4(-.263,.034,.038,0),Vector4(-.257,.037,.041,0),
-			Vector4(-.215,.044,.048,.001),Vector4(-.209,.045,.049,.001),
+			Vector4(fold,.044+extra,.048+extra,.001),Vector4(-.209,.045+extra,.049+extra,.001),
 			Vector4(-.206,.044,.048,.001)],_trim,KNIT,24)
 	_hand(side)
 	m.bind(forearm, "Wrist", forearm, side)
@@ -481,6 +551,8 @@ func _hand(side: float) -> void:
 			knuckle+Vector3(-.032*side,-length,-.004)]
 		m.piping(finger,radius,skin,SKIN,8)
 		m.oval(finger.back(),Vector3.ONE*radius,skin)
+		if _outfit >= 0:
+			continue
 		m.oval(finger.back()+Vector3(.008*side,-.003,0),
 			Vector3(.002,.007,.005),nail,SKIN,Basis(Vector3.BACK,-.72*side),8,5)
 		m.piping([knuckle+Vector3(side*.009,.002,0),Vector3(.02*side,-.31,z*.91),
@@ -516,13 +588,20 @@ func leg(thigh: Node3D, shin: Node3D, foot: Node3D, side: float) -> void:
 		Vector4(-.042,w*.831,.102,.011),Vector4(.017,w*.73,.091,.01),
 		Vector4(.033,w*.57,.073,.006)
 	]
+	if _outfit >= 0:
+		# Taper the top of each moving thigh into the waistband. This keeps
+		# the trouser leg inside the shirt when the front knee rises.
+		for i in rows.size():
+			var inset := .022 * smoothstep(-.16, -.078, rows[i].x)
+			rows[i].z -= inset
+			rows[i].y -= inset*.40
 	var phase := side*.94 + style*1.05
 	m.drape(rows,pants,.004,phase)
 	var edge := []
 	for r: Vector4 in rows:
 		edge.append(Cut.cloth_point(r,side*1.58,.004,phase))
 	m.piping(edge,.0024,seam)
-	if style in [COURIER,ARTIST]:
+	if _outfit == SHIRT or (_outfit < 0 and style in [COURIER,ARTIST]):
 		# Divided utility pocket with gusset and stitched cover.
 		m.tab(Vector3(side*.082,-.206,.004), Vector3(.012,.075,.064), pants, CLOTH)
 		m.tab(Vector3(side*.094,-.16,.004), Vector3(.006,.021,.066), seam, CLOTH)
@@ -540,8 +619,8 @@ func leg(thigh: Node3D, shin: Node3D, foot: Node3D, side: float) -> void:
 
 
 func _shoe(foot: Node3D,side: float) -> void:
-	var leather := OXIDE if style == BARISTA else SOLE
-	var sole := INK if style == BARISTA else SOLE.darkened(.155)
+	var leather := _leather
+	var sole := INK if leather == OXIDE else SOLE.darkened(.155)
 	m.profile([Vector4(-.078, .058, .124, -.061), Vector4(-.058, .061, .13, -.061),
 		Vector4(-.045,.06,.128,-.061),Vector4(-.032,.059,.118,-.058),
 		Vector4(-.023,.058,.103,-.046),Vector4(-.01,.056,.092,-.032),
@@ -559,7 +638,8 @@ func _shoe(foot: Node3D,side: float) -> void:
 			var y := -.019+i*.0105
 			var z := -.131+i*.015
 			var start := Vector3(.027*s,y,z)
-			m.oval(start,Vector3(.005,.003,.005),INK,METAL,Basis.IDENTITY,7,4)
+			if _outfit < 0:
+				m.oval(start,Vector3(.005,.003,.005),INK,METAL,Basis.IDENTITY,7,4)
 			m.piping([start,Vector3(0,y+.011,z+.006),Vector3(-.027*s,y+.008,z+.013)],.0024,sole)
 	m.band([Vector3(0,.005,.06),Vector3(0,.041,.057),Vector3(0,.043,.04),
 		Vector3(0,.025,.038)],.011,.0025,Vector3.RIGHT,jacket)

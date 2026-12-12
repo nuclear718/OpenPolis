@@ -10,6 +10,7 @@ const STOPPED := 3.0
 
 var car := preload("res://game/vehicle/car.gd").new()
 var daylight := preload("res://game/world/daylight.gd").new()
+var crowd := preload("res://game/world/crowd.gd").new()
 var district := preload("res://game/world/district.gd").new()
 var camera := preload("res://game/core/chase_camera.gd").new()
 var conversation := preload("res://game/core/conversation_camera.gd").new()
@@ -57,6 +58,13 @@ func _ready() -> void:
 		add_child(person)
 		person.setup(profile, _vector(profile.position), Person.look_for(profile))
 		people[profile.id] = person
+	add_child(crowd)
+	crowd.populate(data.district, data.crowd, _spawn, people.values(), _heading)
+	crowd.impact.connect(func(speed: float, fatal: bool):
+		sound.impact(speed)
+		camera.bump(minf(speed, 7.))
+		hud.notify(language.localize(data.crowd.dead if fatal else data.crowd.injured), Dashboard.RED, 2.4)
+	)
 	add_child(director)
 	director.setup(data.npcs, data.quests)
 	director.decided.connect(_apply_decision)
@@ -158,6 +166,10 @@ func _physics_process(dt: float) -> void:
 	alert = maxf(0.0, alert-dt)
 	_update_people(dt)
 	var at := focus()
+	var locals := people.values()
+	if not driving:
+		locals.append(player)
+	crowd.advance(dt, car, at, locals)
 	district.reflections.follow(at)
 	deliveries.check(at)
 	var speed := car.speed_kph() if driving else 0.0

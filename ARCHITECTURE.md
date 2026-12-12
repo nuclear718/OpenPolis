@@ -26,6 +26,12 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 | [ai](game/ai/) | 離線意圖、非同步模型請求與工具白名單 | 僅發送 `decided` 訊號。不可執行模型提供的腳本、路徑或座標 |
 | [ui](game/ui/) | 儀表、地圖、輸入框與操作說明 | 讀取快照，送出文字訊號。遊戲規則不依賴 HUD 繪製 |
 
+## 街道路人
+
+[Footpaths](game/world/footpaths.gd) 依道路中心線、路寬及斑馬線位置建立轉角路網，排除跳台占用的過街路線。[Crowd](game/world/crowd.gd) 以固定數量的角色維持玩家附近的人流。健康且超出 115 公尺的路人可以移到其他街道。受傷與死亡狀態保留到這一局結束。這些路人沒有任務、座位、地圖標記或模型請求。
+
+[Bystander](game/actors/bystander.gd) 查詢第 2 層的實際車體碰撞形狀，依相對速度判定受傷。同一次接觸只計一次傷害，分開再撞會累積。未致命時依序倒下、休息、起身、跛行。致命時關閉站立碰撞層，保留側頭、閉眼及四肢不對稱的倒地姿勢。這些判定數值用於遊戲平衡。
+
 ## 內容介面
 
 首次開啟使用英文。按 **L** 或點擊右上角語言名稱可即時切換英文、繁中與日文。文字欄位使用 `en`、`zh_TW`、`ja` 三個鍵，詳見[翻譯指南](docs/LOCALIZATION.md)。
@@ -38,6 +44,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 | [session.json](data/session.json) | `spawn` 為地面位置，`heading_degrees` 為繞 Y 軸角度。步行速度 m/s，危險車速 km/h，撞擊速度變化 m/s，距離 m，警戒時間 s |
 | [district.json](data/district.json) | `axes` 是兩個方向共用的路網中心線，預設相隔 120 m。每個 `cell` 恰出現一次。建物沿東南、東北、西北、西南排序，`corner` 指招牌位置，`floors` 指樓層。跳台由南往北升高 |
 | [vehicle.json](data/vehicle.json) | 車重 kg，速度上限 km/h，加減速及抓地 m/s²，轉向角度 °，離地高度 m，彈簧 N/m，阻尼 N·s/m。車身幾何與輪距要一起檢查 |
+| [crowd.json](data/crowd.json) | 路人人數 `count`（0–40）、`seed`、衣物色票、步行與跑步速度（m/s）、跑步機率（0–1）、碰撞強度與三語通知 |
 | [npcs.json](data/npcs.json) | 唯一 `id`、`position`、`name`、`color`、`persona`、`greeting` 與 `quest_id`。預設人行道高度 0.14 m。選填的 `appearance` 可指定既有居民外觀，省略時按 ID 配對 |
 | [quests.json](data/quests.json) | `trigger` 目前支援 `arrive`。距離 `target` 不超過 `radius` 時結算一次 `reward`。每局只允許一個進行中的委託 |
 

@@ -16,6 +16,16 @@
   },
   {
     "files": [
+      "data/crowd.json"
+    ],
+    "author": "OpenPolis contributors",
+    "license": "LicenseRef-OpenPolis-Assets",
+    "source": "Original OpenPolis pedestrian settings, clothing palette and localized collision messages.",
+    "changes": "AI-assisted authoring in JSON, tested in Sunport. Covers protectable original additions only.",
+    "notice": "LICENSE-ASSETS"
+  },
+  {
+    "files": [
       "assets/openpolis.svg",
       "docs/screenshots/sunport.png",
       "docs/screenshots/alloy.png",
@@ -63,7 +73,8 @@
       "docs/screenshots/bo.jpg",
       "docs/screenshots/sora.jpg",
       "docs/screenshots/tai.jpg",
-      "docs/screenshots/on-foot.jpg"
+      "docs/screenshots/on-foot.jpg",
+      "docs/screenshots/crosswalk.jpg"
     ],
     "author": "OpenPolis contributors",
     "license": "LicenseRef-OpenPolis-Assets",

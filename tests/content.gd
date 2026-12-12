@@ -52,6 +52,11 @@ func _initialize() -> void:
 	_reject(data, ["npcs", 0, "persona", "zh_TW"], false, "persona.zh_TW")
 	_reject(data, ["npcs", 0, "greeting", "ja"], "  ", "greeting.ja")
 	_reject(data, ["npcs", 0], false, "[0]")
+	_reject(data, ["crowd", "count"], 12.5, "count")
+	_reject(data, ["crowd", "colors"], ["navy"], "colors")
+	_reject(data, ["crowd", "run_speed"], .5, "run_speed")
+	_reject(data, ["crowd", "fatal_speed"], data.crowd.injury_speed, "fatal_speed")
+	_reject(data, ["crowd", "injured", "zh_TW"], "", "injured.zh_TW")
 	print("Content tests: %d cases, %d failures" % [cases, failures])
 	quit(1 if failures else 0)
 

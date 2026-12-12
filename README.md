@@ -23,7 +23,7 @@ Welcome to Sunport, the first 16 blocks of **OpenPolis**, a source-available dri
 
 *First Brew, filmed in the game with a tracking camera. [Open the full-size still](docs/screenshots/airborne.jpg).*
 
-This **early single-player build** has one car, four residents and a 500 × 500 m district. Every delivery works offline. The car, streets and stories live in [editable JSON files](data), so you can try your first change before you learn GDScript.
+This **early single-player build** has one car, four neighbours with deliveries and 18 pedestrians in a 500 × 500 m district. Every delivery works offline. The car, streets and stories live in [editable JSON files](data), so you can try your first change before you learn GDScript.
 
 **Help shape the next block.** [Tell us how the Sol handles](#contribute) on your favourite corner. [Write a delivery](#more-ways-to-experiment) for a local. Or [propose a street detail](https://github.com/nuclear718/OpenPolis/issues/new?template=03-asset.yml) from your part of the world that you'd like to build in Sunport.
 
@@ -92,6 +92,14 @@ To try a language for one session, run `python3 tools/run.py -- --language=ja`. 
 | Esc / R | Pause or resume / return to the start |
 
 </details>
+
+## Watch the crosswalks
+
+![A pedestrian crosses by Wave Radio while a runner and a walker pass in the next street.](docs/screenshots/crosswalk.jpg)
+
+Pause at the first intersection. A runner cuts across the wet stripes by Wave Radio while the morning foot traffic makes its way to Tide Market. These pedestrians follow sidewalks and marked crossings offline. The four neighbours with coloured map pins are the ones you can talk to and invite into the car.
+
+Give people room to cross. A collision can knock someone down and leave them limping. A fatal impact leaves them motionless on the ground for the rest of the session. Resetting the car preserves their condition. You can [tune the crowd](data/crowd.json) or set `count` to zero for an empty test route.
 
 ## Meet the locals
 

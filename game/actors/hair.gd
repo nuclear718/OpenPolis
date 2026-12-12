@@ -12,6 +12,7 @@ enum { COURIER, BARISTA, ARTIST, COACH, HOST }
 
 var _rng := RandomNumberGenerator.new()
 var _style: int
+var _street := false
 var _dye: Color
 var _jacket: Color
 var _tools := Cut.new()
@@ -24,12 +25,25 @@ var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
 
 
-func build(parent: Node3D, style: int, jacket: Color) -> void:
+static func street_colour(style: int, variant: int) -> Color:
+	const SHADES := [Color("271c18"), Color("432b20"), Color("5b3e2c"),
+		Color("231f20"), Color("786341"), Color("383331"), Color("442d26")]
+	return SHADES[(variant*2 + style*3) % SHADES.size()]
+
+
+func build(parent: Node3D, style: int, jacket: Color, variant: int = -1) -> void:
 	_style = style % 5
 	_rng.seed = 307 + _style
 	_jacket = jacket
 	_dye = [Color("241a14"), Color("30221e"), Color("312b27"),
 		Color("60311e"), Color("292522")][_style]
+	_street = variant >= 0
+	if _street:
+		_tools.street = true
+		_rng.seed += variant * 179
+		_dye = street_colour(style, variant)
+		var choices := [BARISTA, COACH, HOST] if style in [BARISTA, COACH] else [ARTIST, HOST, COURIER]
+		_style = choices[(style + variant) % choices.size()]
 	_scalp()
 	match _style:
 		BARISTA:
@@ -38,13 +52,14 @@ func build(parent: Node3D, style: int, jacket: Color) -> void:
 			_curls()
 		HOST:
 			_sweep(true)
-			_headphones()
+			if not _street:
+				_headphones()
 		_:
 			if _style == COACH:
 				_ponytail()
 			_cap()
 	_flyaways()
-	if _style != ARTIST:
+	if _style != ARTIST and not (_street and _style == HOST):
 		_tools.bind(parent, "Accessories")
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
@@ -91,6 +106,8 @@ func _grid(start: int, width: int, length: int, flip := false) -> void:
 
 func _curve(keys: Array, steps := 3) -> PackedVector3Array:
 	var points := PackedVector3Array()
+	if _street:
+		steps = mini(steps, 2)
 	for i in keys.size()-1:
 		var p: Vector3 = keys[i]
 		for j in steps:
@@ -109,7 +126,7 @@ func _lock(path: PackedVector3Array, radius: float, outward: Vector3,
 	var right := Vector3.ZERO
 	var distance := 0.
 	var steps := path.size()
-	var columns := 4 if radius > 2.0 else 2
+	var columns := (3 if _street else 4) if radius > 2.0 else 2
 	for i in steps:
 		var t := float(i)/(steps-1)
 		var axis := (path[mini(i+1,steps-1)] - path[maxi(i-1,0)]).normalized()
@@ -163,10 +180,12 @@ func _root(angle: float) -> float:
 func _scalp() -> void:
 	# A continuous shaded underlayer keeps partings opaque in distant views.
 	var cut := _style in [HOST, ARTIST, COURIER]
-	for j in 15:
-		var t := j / 14.
-		for i in 97:
-			var a := TAU*i/96.
+	var rings := 8 if _street else 14
+	var sides := 48 if _street else 96
+	for j in rings+1:
+		var t := float(j)/rings
+		for i in sides+1:
+			var a := TAU*i/sides
 			var phi := lerpf(_root(a), 1.569, t)
 			var puff := 2. + smoothstep(0.,.32,t)*(3. if cut else 4.)
 			var point := _surface(a,phi,puff)
@@ -176,9 +195,10 @@ func _scalp() -> void:
 			if cut:
 				tone = tone.lerp(Color("623a31"), .32*(1.-smoothstep(.0,.25,t)))
 			_push(point,n,tangent,tone,Vector2(a*90.,phi*105.))
-	_grid(0, 97, 15)
-	for i in 93:
-		var a := TAU * i / 93.
+	_grid(0, sides+1, rings+1)
+	var count := 48 if _street else 93
+	for i in count:
+		var a := TAU * i / count
 		var line := _root(a)
 		var root := _surface(a,line,2.)
 		if _style in [BARISTA,COACH] and cos(a)<.19:
@@ -197,7 +217,7 @@ func _flyaways() -> void:
 	# Thin irregular baby hairs soften the outline where the growth direction
 	# changes. Keep these separate from the broad strips that define the mass.
 	var has_cap := _style in [COURIER,COACH]
-	for i in 221:
+	for i in (31 if _street else 221):
 		var a := _rng.randf_range(-PI,PI)
 		if has_cap and absf(a)<1.8:
 			continue
@@ -212,8 +232,8 @@ func _flyaways() -> void:
 	# Wisps follow an asymmetric part. Comb one section over the forehead,
 	# taper the other into the temple, leave some strands above the brow.
 	var side := -1. if _style == HOST else 1.
-	for i in 17:
-		var minor := i > 11
+	for i in (7 if _street else 17):
+		var minor := i > (4 if _street else 11)
 		var direction := -side if minor else side
 		var part := .43 if minor else -.26
 		var height := _rng.randf_range(-9.,24.) + (4. if minor else 0.)
@@ -222,7 +242,7 @@ func _flyaways() -> void:
 			height = -7.
 			part = .56 if minor else .31
 			if i%3: continue
-		for j in 5:
+		for j in (2 if _street else 5):
 			var q := _rng.randf_range(-1.,1.)
 			var x := part + drift + .06*q
 			var y := height + 7.*q
@@ -249,20 +269,21 @@ func _tendrils() -> void:
 	# Looser lengths in front of each ear. The two sides hang differently.
 	for s in [-1., 1.]:
 		var length := 56 if s < 0 else 23
-		for i in 18:
+		for i in (6 if _street else 18):
 			var q := _rng.randf_range(-1., 1.)
 			var end := length + _rng.randf_range(-8., 24.)
 			var line := _curve([Vector3(61*s,187,-65),Vector3((76+4*q)*s,158,-55+q*9),
 				Vector3((78+5*q)*s,111,-39+q*5),Vector3((81+6*q)*s,78,-35+q*5),
 				Vector3((78+5*q)*s, end, -48+q*11)])
-			_lock(line, .33 if i>8 else 2.1, Vector3(s,0,-1),1.1,.34,q*1.9)
+			_lock(line, .33 if i>(3 if _street else 8) else 2.1, Vector3(s,0,-1),1.1,.34,q*1.9)
 
 
 func _sweep(quiff: bool) -> void:
 	# Starting at the roots, comb each lock across the crown. Keep the
 	# meridians parallel until beyond the lower forehead to avoid a bald band.
-	for i in 103:
-		var a := lerpf(-1.44,1.44,i/102.)
+	var count := 62 if _street else 103
+	for i in count:
+		var a := lerpf(-1.44,1.44,float(i)/(count-1))
 		var line := _root(a)
 		var f := absf(a)
 		var lift := _rng.randf_range(5.,10.) + 1.7*sin(a*9.)
@@ -291,8 +312,9 @@ func _sweep(quiff: bool) -> void:
 func _chignon() -> void:
 	_sweep(false)
 	var knot := Vector3(6., 213., 107.)
-	for i in 58:
-		var a := i*TAU/58.
+	var count := 29 if _street else 58
+	for i in count:
+		var a := i*TAU/count
 		var winding := PackedVector3Array()
 		for j in 19:
 			var u := j / 18.
@@ -312,8 +334,9 @@ func _chignon() -> void:
 
 func _ponytail() -> void:
 	var tie := Vector3(0,147,115)
-	for i in 57:
-		var a := i*TAU/57.
+	var count := 36 if _street else 57
+	for i in count:
+		var a := i*TAU/count
 		var spread := Vector3(cos(a),sin(a),0)
 		var q := _rng.randf_range(-1.,1.)
 		var strand := _curve([tie+spread*10.-Vector3.BACK*20.,tie+spread*10.,tie+Vector3(3,2,24)+spread*25.,
@@ -331,9 +354,11 @@ func _ponytail() -> void:
 
 func _curls() -> void:
 	# Distribute roots on the crown in a spiral, then curl in each local frame.
-	for i in 337:
+	var count := 172 if _street else 337
+	var steps := 8 if _street else 12
+	for i in count:
 		var a := i * 2.399963
-		var h := lerpf(.08, 1., (i+.25)/337.)
+		var h := lerpf(.08, 1., (i+.25)/count)
 		var phi := lerpf(maxf(_root(a),.22),PI*.5,h)
 		var root := _surface(a,phi,6.)
 		var n := (root-CROWN).normalized()
@@ -343,8 +368,8 @@ func _curls() -> void:
 		var growth := _rng.randf_range(10.,18.) * (1.+.13*cos(a))
 		var width := _rng.randf_range(5.,10.)
 		var phase := _rng.randf_range(0.,TAU)
-		for j in 13:
-			var t := j / 12.
+		for j in steps+1:
+			var t := float(j)/steps
 			var twist := phase + t*TAU*1.27
 			var lift := sin(PI*.84*t)*growth
 			var bend := x*(t*9. + cos(twist)*width) + y*width*sin(twist)
@@ -421,7 +446,7 @@ func _cap() -> void:
 		line.append(_panel(i*TAU/72.,0.)*.001)
 	_tools.piping(line,.002,main.darkened(.14))
 	_tools.oval(Vector3(0,.261,.008),Vector3(.009,.0045,.009),main,Cut.CLOTH)
-	for i in 6:
+	for i in (0 if _street else 6):
 		var phi := i*TAU/6.
 		for side in [-1.,1.]:
 			line = []
@@ -453,12 +478,14 @@ func _cap() -> void:
 		for i in 13:
 			line.append((_peak(side,i/12.)-Vector3.UP*1.5)*.001)
 		_tools.piping(line,.002,INK)
-	for j in 5:
+	for j in (1 if _street else 5):
 		line = []
 		for i in 41:
 			var point := _peak(i/20.-1.,1.-j*.061)
 			line.append((point+Vector3.UP*(-1.5 if j==0 else .46))*.001)
 		_tools.piping(line,.002 if j==0 else .00056, INK if j==0 else trim)
+	if _street:
+		return
 	# Embroidered open ring across the front panel.
 	line = []
 	for i in 31:

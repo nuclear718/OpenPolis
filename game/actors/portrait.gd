@@ -38,7 +38,7 @@ var _eye := ShaderMaterial.new()
 var _offset := 0.0
 
 
-func build(parent: Node3D, style: int, jacket: Color, skin: Color) -> void:
+func build(parent: Node3D, style: int, jacket: Color, skin: Color, variant: int = -1) -> void:
 	var model: Node3D = SHAPES[style].instantiate()
 	model.name = "Portrait"
 	parent.add_child(model)
@@ -47,18 +47,26 @@ func build(parent: Node3D, style: int, jacket: Color, skin: Color) -> void:
 	_skin.set_shader_parameter("complexion", COMPLEXIONS[style])
 	_skin.set_shader_parameter("tint", TINT[style])
 	_skin.set_shader_parameter("eye", EYE[style])
-	_skin.set_shader_parameter("groom", GROOM[style])
+	var groom: Vector4 = GROOM[style]
+	var brow: Color = BROW[style]
+	if variant >= 0:
+		# Facial hair varies independently of clothing. Small changes in width
+		# preserve the registration of the eyelids and eyes on the same parent.
+		groom.w *= [0., .47, 1.][(variant + style) % 3]
+		brow = brow.lerp(Hair.street_colour(style, variant), .38)
+		parent.scale.x = .95 + .024 * ((style + variant) % 5)
+	_skin.set_shader_parameter("groom", groom)
 	_skin.set_shader_parameter("neck_tone", skin)
-	_skin.set_shader_parameter("brow_tone", BROW[style])
+	_skin.set_shader_parameter("brow_tone", brow)
 	face.material_override = _skin
-	_offset = style * 1.74
+	_offset = style * 1.74 + (fposmod(variant * 1.43, 4.8) if variant >= 0 else 0.)
 	_eye.shader = Cornea
 	_eye.set_shader_parameter("iris", IRIS[style])
 	var sphere := SphereMesh.new()
 	sphere.radius = .015
 	sphere.height = .030
-	sphere.radial_segments = 32
-	sphere.rings = 16
+	sphere.radial_segments = 32 if variant < 0 else 16
+	sphere.rings = 16 if variant < 0 else 8
 	for side in [-1., 1.]:
 		var lens := MeshInstance3D.new()
 		lens.mesh = sphere
@@ -68,8 +76,8 @@ func build(parent: Node3D, style: int, jacket: Color, skin: Color) -> void:
 		lens.scale = Vector3(1.045, .95, 1.)
 		lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(lens)
-	Hair.new().build(parent, style, jacket)
-	if style in [1, 3]:
+	Hair.new().build(parent, style, jacket, variant)
+	if variant < 0 and style in [1, 3]:
 		_earrings(parent, style == 1)
 
 
@@ -86,6 +94,12 @@ func _earrings(parent: Node3D, hoops: bool) -> void:
 				ring.append(lobe + Vector3(.0055*side*sin(a), .010*(cos(a)-1.), .008*sin(a)))
 			cut.piping(ring, .00125, gold, Cut.BRASS, 8)
 	cut.bind(parent, "Earrings")
+
+
+func close_eyes() -> void:
+	_skin.set_shader_parameter("blink", 1.)
+	_skin.set_shader_parameter("smile", 0.)
+	_eye.set_shader_parameter("blink", 1.)
 
 
 func animate(clock: float, attention: float) -> void:
