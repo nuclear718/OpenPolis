@@ -65,3 +65,14 @@ func follow(target: Vector3, heading: float, speed: float, driving: bool, rear: 
 	_shake = move_toward(_shake, 0.0, .65 * dt)
 	global_position = aim + offset + shake
 	look_at(aim - back * (1.75 * (1.0 - detail) if driving else .6))
+
+
+# Frame the car on the left of the parts list, inside the service bay.
+func preview_tuning(garage: Node3D, target: Vector3) -> void:
+	var p := garage.to_local(target)
+	var side := -4.0 if p.x > .25 else 4.0
+	var end := -8.6 if p.z > -4.5 else -.7
+	global_position = garage.to_global(Vector3(side, 2.05, end))
+	look_at(target + .39 * Vector3.UP)
+	fov = 53.
+	rotate_object_local(Vector3.UP, -.36)

@@ -22,7 +22,7 @@ func _run() -> void:
 	var district := District.new()
 	root.add_child(district)
 	var config: Dictionary = content.district
-	district.build(config)
+	district.build(config, content.shops)
 	_check_signs(district, config)
 	await physics_frame
 	await physics_frame
@@ -72,9 +72,16 @@ func _check_signs(district: District, config: Dictionary) -> void:
 		var boards := district.find_children("*", "Label3D", true, false)
 		_check(boards == original, "sign nodes are reused in " + code)
 		var expected: Array[String] = []
+		var tenants := {}
+		for store in district.shops:
+			var shop := store.profile
+			tenants[Vector3i(shop.cell[0], shop.cell[1], shop.corner)] = shop.name[code]
+			expected.append(shop.name[code])
 		for block in config.blocks:
+			var site := Vector3i(block.cell[0], block.cell[1], block.corner)
 			for face in 2:
-				expected.append(block.sign[code])
+				if face != 0 or not tenants.has(site):
+					expected.append(block.sign[code])
 				if block.style == "hotel" and block.floors[int(block.corner)] >= 5:
 					expected.append(config.hotel_sign[code])
 		var actual: Array[String] = []

@@ -41,6 +41,7 @@ Preserve the order and spelling of formatting tokens such as `%s`, `%d` and `%02
 | District name, storefronts and vertical signs | [session.json](../data/session.json) and [district.json](../data/district.json) |
 | Resident names, greetings and personas | [npcs.json](../data/npcs.json) |
 | Delivery titles and directions | [quests.json](../data/quests.json) |
+| Shop names and goods, with matching names for goods sold in multiple shops | [shops.json](../data/shops.json) |
 | Offline replies, keywords, AI status and model instructions | [director.gd](../game/ai/director.gd) and [tool_protocol.gd](../game/ai/tool_protocol.gd) |
 
 For example, changing the name of a gallery on a storefront should also update any directions that mention it. Keep the game title, model name, license plate, physical key names and standard units consistent across languages.

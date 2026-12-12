@@ -2,11 +2,16 @@ extends Node
 ## Small deterministic mono PCM loops, no sampled audio or external files.
 
 const RATE := 22050
+const Jukebox := preload("res://game/core/jukebox.gd")
+var _music: AudioStreamPlayer
+var _records: Array[AudioStreamWAV] = []
 var _engine: AudioStreamPlayer
 var _skid: AudioStreamPlayer
 var _thump: AudioStreamPlayer
 var _horn: AudioStreamPlayer
 var _bell: AudioStreamPlayer
+var _glass: AudioStreamPlayer
+var _till: AudioStreamPlayer
 var _wind: AudioStreamPlayer
 var _voices := PackedStringArray()
 
@@ -19,6 +24,22 @@ func _ready() -> void:
 	_thump = _voice("impact", false)
 	_horn = _voice("horn", false)
 	_bell = _voice("bell", false)
+	_glass = _voice("glass", false)
+	_till = _voice("till", false)
+	_music = AudioStreamPlayer.new()
+	_music.volume_db = -10.
+	add_child(_music)
+	# Synthesize once before gameplay to keep switching records instantaneous.
+	_records = [Jukebox.render(1), Jukebox.render(2)]
+
+func jukebox(track: int) -> void:
+	if not _music:
+		return
+	_music.stop()
+	if track == 0:
+		return
+	_music.stream = _records[track - 1]
+	_music.play()
 
 func set_language(code: String) -> void:
 	if not _voices.is_empty():
@@ -60,6 +81,14 @@ func _voice(kind: String, looped: bool) -> AudioStreamPlayer:
 				wave = .24 * sin(TAU*1200*t + sin(TAU*33*t)*2) + filtered + noise*.13
 			"impact":
 				wave = (.6 * sin(TAU * (108.0 - 110.0*t) * t) + filtered + .18*noise) * exp(-12.0*t)
+			"glass":
+				var rattle := pow(sin(t * 39. + sin(t * 88.)), 2.)
+				wave = (noise - filtered) * (.36 + .38*rattle) * exp(-5.*t)
+				wave += (.17*sin(TAU*3560.*t) + .15*sin(TAU*2435.*t)) * exp(-10.*t)
+			"till":
+				var local := t if t < .074 else t - .074
+				var pitch := 988. if t < .074 else 1319.
+				wave = (.45*sin(TAU*pitch*local) + .17*sin(TAU*pitch*2.7*local)) * exp(-21.*local)
 			"horn":
 				var low := TAU * 394. * t
 				var high := TAU * 493. * t
@@ -110,6 +139,16 @@ func complete() -> void:
 	if _bell:
 		_bell.volume_db = -14
 		_bell.play()
+
+func shatter() -> void:
+	if _glass:
+		_glass.volume_db = -9.
+		_glass.play()
+
+func purchase() -> void:
+	if _till:
+		_till.volume_db = -17.
+		_till.play()
 
 func speak(reply: String) -> void:
 	if not _voices.is_empty():

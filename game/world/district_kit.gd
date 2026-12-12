@@ -36,8 +36,18 @@ var _distance := {"trim": 140.0, "detail": 135.0, "flax": 136.0, "fixture": 190.
 var _grain: ImageTexture
 
 
-func _init(root: Node3D) -> void:
+func _init(root: Node3D, source = null) -> void:
 	_root = root
+	# Each interior builds independent batches from the district's meshes.
+	# Reuse their textures and materials without keeping the builder alive.
+	if source != null:
+		_meshes = source._meshes.duplicate()
+		_grain = source._grain
+		lenses = source.lenses
+		for key in _meshes:
+			_transforms[key] = []
+			_colors[key] = []
+		return
 	# Single seamless texture for weathering, water ripples and trunk bark.
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.135
@@ -77,6 +87,11 @@ func _init(root: Node3D) -> void:
 	strip.emission_enabled = true
 	strip.emission = Color("ffe2b5")
 	strip.emission_energy_multiplier = 2.25
+	var neon := _surface(.42, .08)
+	neon.emission_enabled = true
+	neon.emission = Color.WHITE
+	neon.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	neon.emission_energy_multiplier = 4.2
 	lenses.shader = preload("res://game/world/signal.gdshader")
 	_add("wall", BoxMesh.new(), plaster)
 	_add("pane", QuadMesh.new(), windows)
@@ -85,6 +100,7 @@ func _init(root: Node3D) -> void:
 	_add("trim", BoxMesh.new(), steel)
 	_add("detail", BoxMesh.new(), paint)
 	_add("fixture", BoxMesh.new(), strip)
+	_add("neon", BoxMesh.new(), neon)
 	_add("signal", pole.duplicate(), lenses)
 	_add("box", BoxMesh.new(), enamel)
 	_add("pole", pole, steel)
@@ -155,7 +171,7 @@ func finish() -> void:
 		node.visibility_range_end = _distance.get(key, 0.0)
 		if key == "distant_leaves":
 			node.visibility_range_begin = LEAF_RANGE
-		if key in ["trim","detail","fixture","signal","flax","pane","shop","sea","paint","towers","distant_leaves"]:
+		if key in ["trim","detail","fixture","neon","signal","flax","pane","shop","sea","paint","towers","distant_leaves"]:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_body.add_child(node)
 		_transforms[key].clear()

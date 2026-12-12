@@ -6,6 +6,7 @@ const Language := preload("res://game/core/language.gd")
 const Commands := preload("res://game/core/commands.gd")
 const Person := preload("res://game/actors/pedestrian.gd")
 const Dashboard := preload("res://game/ui/hud.gd")
+const Store := preload("res://game/world/store.gd")
 const STOPPED := 3.0
 
 var car := preload("res://game/vehicle/car.gd").new()
@@ -17,6 +18,7 @@ var camera := preload("res://game/core/chase_camera.gd").new()
 var conversation := preload("res://game/core/conversation_camera.gd").new()
 var director := preload("res://game/ai/director.gd").new()
 var deliveries := preload("res://game/core/deliveries.gd").new()
+var trade := preload("res://game/core/trade.gd").new()
 var sound := preload("res://game/core/sound.gd").new()
 var language := Language.new()
 var hud := Dashboard.new()
@@ -31,6 +33,12 @@ var _spawn: Vector3
 var _heading: float
 var _pending: Array[String] = []
 var _crash := 0.0
+var _trade_result := ""
+var _trade_item := ""
+var _trade_store: Store
+var _bar: Store
+var _track := 0
+var _show_shop_tip := true
 
 func _ready() -> void:
 	var data := Content.load_all()
@@ -45,7 +53,12 @@ func _ready() -> void:
 	Commands.install()
 	add_child(daylight)
 	add_child(district)
-	district.build(data.district)
+	district.build(data.district, data.shops)
+	for store in district.shops:
+		car.structure_hit.connect(store.record_hit)
+		store.damaged.connect(_shop_damaged.bind(store))
+		if store.profile.id == "bar":
+			_bar = store
 	add_child(car)
 	car.setup(_model)
 	add_child(traffic)
@@ -75,6 +88,7 @@ func _ready() -> void:
 	director.decided.connect(_apply_decision)
 	add_child(deliveries)
 	deliveries.setup(data.quests)
+	trade.setup(data.shops, deliveries)
 	deliveries.completed.connect(_complete)
 	add_child(camera)
 	add_child(conversation)
@@ -92,6 +106,8 @@ func _ready() -> void:
 		hud.notify(language.localize(data.traffic.notices[key]), Dashboard.RED if stage >= 3 else Dashboard.GOLD, 1.7)
 	)
 	hud.change_language.connect(_cycle_language)
+	hud.trade_requested.connect(_exchange)
+	hud.music_requested.connect(_cycle_track)
 	hud.change_graphics.connect(_toggle_graphics)
 	hud.submitted.connect(func(id: String, line: String): _ask(people[id], "chat", line))
 	_recover()
@@ -126,6 +142,11 @@ func _apply_language() -> void:
 	sound.set_language(language.code)
 
 func _input(event: InputEvent) -> void:
+	if hud.trading:
+		if event.is_action_pressed("pause") or event.is_action_pressed("talk"):
+			hud.set_trading(false)
+			get_viewport().set_input_as_handled()
+		return
 	if hud.chat.visible:
 		if event.is_action_pressed("pause"):
 			hud.end_chat()
@@ -156,15 +177,19 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("hide_ui") and not (hud.help or hud.show_map):
 		hud.visible = not hud.visible
 	elif not hud.help and not hud.show_map:
-		for action in ["enter","recover","job","ride","talk","horn"]:
+		for action in ["enter","recover","job","ride","talk","horn","jukebox"]:
 			if event.is_action_pressed(action):
 				_pending.append(action)
 
 func _physics_process(dt: float) -> void:
+	for store in district.shops:
+		store.advance(car, dt)
+	if hud.trading and not _can_trade():
+		hud.set_trading(false)
 	for action in _pending:
 		perform(action)
 	_pending.clear()
-	var blocked := hud.chat.visible or hud.help or hud.show_map
+	var blocked := hud.chat.visible or hud.help or hud.show_map or hud.trading
 	var command := Commands.sample(driving, blocked)
 	car.set_command(command)
 	if driving:
@@ -177,6 +202,8 @@ func _physics_process(dt: float) -> void:
 	alert = maxf(0.0, alert-dt)
 	_update_people(dt)
 	var at := focus()
+	if _track != 0 and not _at_jukebox():
+		_set_track(0)
 	var locals := people.values()
 	if not driving:
 		locals.append(player)
@@ -191,6 +218,8 @@ func _physics_process(dt: float) -> void:
 		_heading = atan2(facing.x, facing.z)
 	camera.follow(at, _heading, speed, driving, not blocked and Input.is_action_pressed("look_back"), dt)
 	conversation.frame(people.get(hud.speaker()), daylight.high_quality, camera)
+	if hud.trading and _trade_store.profile.id == "garage" and _trade_store.contains(car.position):
+		camera.preview_tuning(_trade_store, car.position)
 	if not driving:
 		player.set_close_view(camera.global_position.distance_to(at+Vector3.UP*1.4) < .72)
 	sound.update(speed, command.throttle, car.slip_amount(), driving, dt)
@@ -212,6 +241,11 @@ func closest() -> Person:
 	return nearest
 
 func perform(action: String) -> void:
+	if hud.trading or hud.chat.visible:
+		return
+	if action == "jukebox":
+		_cycle_track()
+		return
 	if action == "horn":
 		if driving:
 			traffic.sound_horn(car)
@@ -228,6 +262,16 @@ func perform(action: String) -> void:
 	if action == "ride" and companion:
 		_leave()
 		return
+	if action == "talk":
+		for store in district.shops:
+			if (not driving or store.profile.id == "garage") and store.contains(focus()):
+				_trade_store = store
+				_trade_result = ""
+				if _can_trade():
+					hud.set_trading(true)
+				elif store.stage == Store.CLOSED:
+					hud.notify(language.line("shop.stage5"), Dashboard.RED)
+				return
 	var person := closest()
 	if not person:
 		hud.notify(language.line("chat.find"))
@@ -241,6 +285,8 @@ func perform(action: String) -> void:
 			_ask(person, "ask_job")
 
 func _recover() -> void:
+	if hud.trading:
+		hud.set_trading(false)
 	for id in people:
 		director.cancel(id)
 	_heading = deg_to_rad(settings.heading_degrees)
@@ -280,6 +326,10 @@ func _toggle_car() -> void:
 		player.disembark(floor_spot)
 		player.rotation.y = _heading
 		driving = false
+		if _show_shop_tip:
+			_show_shop_tip = false
+			if _shop_snapshot(player.position).is_empty():
+				hud.notify(language.line("shop.intro"), Dashboard.SEA, 5.)
 	elif player.position.distance_to(car.position) < 3.8 and car.speed_kph() <= STOPPED:
 		player.board(car.driver_seat(), true)
 		driving = true
@@ -398,7 +448,73 @@ func _complete(title: Dictionary, reward: int) -> void:
 	hud.notify("%s   /   %s     + $%d" % [label, language.localize(title), reward], Dashboard.GOLD, 4.2)
 	sound.complete()
 
-func _hints(person: Person) -> Array:
+func _at_jukebox() -> bool:
+	return _bar != null and not driving and _bar.stage < Store.CLOSED and _bar.contains(player.position)
+
+
+func _cycle_track() -> void:
+	if _at_jukebox():
+		_set_track((_track + 1) % 3)
+
+
+func _set_track(track: int) -> void:
+	_track = track
+	_bar.interior.set_music(track != 0)
+	sound.jukebox(track)
+
+
+func _can_trade() -> bool:
+	if not _trade_store or _trade_store.stage == Store.CLOSED or not _trade_store.contains(focus()):
+		return false
+	return not driving or (_trade_store.profile.id == "garage" and car.speed_kph() <= STOPPED and not car.is_overturned())
+
+
+func _exchange(item: String, buying: bool) -> void:
+	if not hud.trading or not _can_trade():
+		return
+	_trade_item = item
+	_trade_result = trade.exchange(_trade_store.profile.id, item, buying)
+	if _trade_result in ["bought", "sold"]:
+		if _trade_store.profile.id == "garage":
+			car.set_upgrade(item, buying)
+			_trade_result = "installed" if buying else "removed"
+		sound.purchase()
+	elif _trade_store.profile.id == "garage":
+		if _trade_result == "empty":
+			_trade_result = "already"
+		elif _trade_result == "missing":
+			_trade_result = "stock_car"
+	hud.present(snapshot(), 0.)
+
+
+func _shop_damaged(stage: int, strength: float, shattered: bool, store: Store) -> void:
+	_crash = maxf(_crash, strength)
+	if shattered:
+		sound.shatter()
+	var label := language.localize(store.profile.name)
+	hud.notify("%s   /   %d/5   %s" % [label, stage, language.line("shop.stage%d" % stage)], Dashboard.RED, 2.5)
+
+
+func _shop_snapshot(at: Vector3) -> Dictionary:
+	for store in district.shops:
+		var inside := store.contains(at)
+		if not inside and not store.near_entrance(at):
+			continue
+		var rows := []
+		var feedback := ""
+		if hud.trading and store == _trade_store:
+			rows = trade.items(store.profile.id)
+			for row in rows:
+				row.name = language.localize(row.name)
+			if not _trade_result.is_empty():
+				feedback = language.line("shop." + _trade_result)
+		return {"id":store.profile.id, "name":language.localize(store.profile.name), "inside":inside, "track":_track,
+			"stage":store.stage, "open":store.stage < Store.CLOSED, "items":rows,
+			"feedback":feedback, "feedback_item":_trade_item}
+	return {}
+
+
+func _hints(person: Person, shop: Dictionary) -> Array:
 	if driving and car.is_overturned():
 		return [["R",language.line("hint.recover")]]
 	if driving and car.speed_kph() > STOPPED:
@@ -406,6 +522,14 @@ func _hints(person: Person) -> Array:
 	var hints := []
 	if driving or player.position.distance_to(car.position) < 3.8:
 		hints.append(["E",language.line("hint.exit" if driving else "hint.enter")])
+	if shop.get("inside", false) and (not driving or shop.id == "garage"):
+		if shop.open:
+			hints.append(["F",language.line("shop.tune" if shop.id == "garage" else "shop.trade")])
+			if shop.id == "bar":
+				hints.append(["J",language.line("shop.jukebox%d" % _track)])
+		else:
+			hints.append(["R",language.line("hint.return")])
+		return hints
 	if person:
 		hints.append(["F",language.line("hint.talk") % language.localize(person.profile.name)])
 		if deliveries.active.is_empty() and not deliveries.done.has(person.profile.quest_id):
@@ -419,6 +543,11 @@ func _hints(person: Person) -> Array:
 	return hints
 
 func snapshot() -> Dictionary:
+	var shops := []
+	for store in district.shops:
+		shops.append({"id":store.profile.id, "label":language.localize(store.profile.name),
+			"position":_xz(store.global_position), "stage":store.stage})
+	var shop := _shop_snapshot(focus())
 	var dots := []
 	var markers := []
 	for person: Person in people.values():
@@ -449,7 +578,7 @@ func snapshot() -> Dictionary:
 		"driving":driving, "speed":speed, "gear":gear, "limit":_model.drive.top_speed_kph,
 		"model":_model.name, "pos":_xz(focus()), "car_pos":_xz(car.position),
 		"yaw":_heading if driving else player.rotation.y, "companion":rider,
-		"dots":dots, "markers":markers, "hints":_hints(closest()),
+		"dots":dots, "markers":markers, "hints":_hints(closest(), shop), "shops":shops, "shop":shop,
 		"job":language.localize(deliveries.active.get("title",{})), "target":_xz(deliveries.target),
 		"brief":language.localize(deliveries.active.get("description",{})), "distance":focus().distance_to(deliveries.target)
 	}

@@ -3,6 +3,7 @@ extends RigidBody3D
 ## the simulation owner, so a recorded command stream can drive the same car.
 
 signal impact(strength: float)
+signal structure_hit(body: StaticBody3D, point: Vector3, closing: float)
 
 const Coachwork = preload("res://game/vehicle/coachwork.gd")
 const GRAVITY := 9.8
@@ -14,6 +15,8 @@ const HUBS := [
 var _drive: Dictionary
 var _steering: Dictionary
 var _suspension: Dictionary
+var _engine_scale := 1.0
+var _grip_scale := 1.0
 var _model := Coachwork.new()
 var _ray := PhysicsRayQueryParameters3D.new()
 var _occupied := false
@@ -27,6 +30,7 @@ var _previous_velocity := Vector3.ZERO
 var _prior := Vector3.ZERO
 var _velocity_frame := -1
 var _cooldown := 0.0
+var _chassis: CollisionShape3D
 
 
 func setup(config: Dictionary) -> void:
@@ -48,7 +52,7 @@ func setup(config: Dictionary) -> void:
 	physics_material_override = PhysicsMaterial.new()
 	physics_material_override.friction = 0.35
 	physics_material_override.bounce = 0.14
-	_box(Vector3(1.89, 0.54, 4.15), Vector3(0, -0.035, 0))
+	_chassis = _box(Vector3(1.89, 0.54, 4.15), Vector3(0, -0.035, 0))
 	_box(Vector3(1.49, 0.54, 1.92), Vector3(0, 0.5, 0.27))
 	_ray.collision_mask = 1
 	add_child(_model)
@@ -59,13 +63,38 @@ func reflective_surfaces() -> Array[ShaderMaterial]:
 	return _model.reflective_surfaces
 
 
-func _box(size: Vector3, offset: Vector3) -> void:
+## Garage parts stay fitted during recovery. Never mutate the shared vehicle spec.
+func set_upgrade(item_id: String, enabled: bool) -> void:
+	match item_id:
+		"turbo":
+			_engine_scale = 1.25 if enabled else 1.0
+		"grip":
+			_grip_scale = 1.2 if enabled else 1.0
+		"lagoon":
+			_model.set_paint_override(Color("118c88") if enabled else Color.TRANSPARENT)
+
+
+func _box(size: Vector3, offset: Vector3) -> CollisionShape3D:
 	var shape := BoxShape3D.new()
 	shape.size = size
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
 	collider.position = offset
 	add_child(collider)
+	return collider
+
+
+## A breakable pane must be released before the solver stops the car.
+func approaching(body: StaticBody3D, layer: int, dt: float) -> bool:
+	var probe := PhysicsShapeQueryParameters3D.new()
+	probe.shape = _chassis.shape
+	probe.transform = _chassis.global_transform.translated(linear_velocity * dt)
+	probe.collision_mask = layer
+	probe.margin = .04
+	for hit in get_world_3d().direct_space_state.intersect_shape(probe):
+		if hit.collider == body:
+			return true
+	return false
 
 
 func set_command(command: Dictionary) -> void:
@@ -157,7 +186,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			var tire := forward.rotated(up, angle).slide(normal).normalized()
 			var side := tire.cross(normal)
 			var lateral := local_velocity.dot(side)
-			var grip: float = _steering.grip
+			var grip: float = _steering.grip * _grip_scale
 			if front:
 				grip *= lerpf(1.0, 0.78, _slide)
 			else:
@@ -193,12 +222,19 @@ func _acceleration(speed: float, brake: bool, dt: float) -> float:
 		return clampf(stop, -resistance, resistance)
 	var limit: float = _drive.top_speed_kph if _throttle > 0 else _drive.reverse_speed_kph
 	var ratio := speed * 3.6 / limit
-	return _throttle * _drive.acceleration * (1.0 - ratio * ratio)
+	return _throttle * _drive.acceleration * _engine_scale * (1.0 - ratio * ratio)
 
 
 func _report_collision(state: PhysicsDirectBodyState3D) -> void:
 	_cooldown -= state.step
 	var delta_v := (_previous_velocity - state.linear_velocity).length()
+	for i in state.get_contact_count():
+		var obstacle := state.get_contact_collider_object(i) as StaticBody3D
+		var normal := state.get_contact_local_normal(i)
+		if obstacle and absf(normal.y) < .5:
+			var closing := -_previous_velocity.dot(normal)
+			if closing > 1.5:
+				structure_hit.emit(obstacle, state.get_contact_local_position(i), closing)
 	_prior = _previous_velocity
 	_velocity_frame = Engine.get_physics_frames()
 	_previous_velocity = state.linear_velocity

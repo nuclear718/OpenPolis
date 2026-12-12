@@ -27,6 +27,7 @@ window/stretch/aspect="expand"
 3d_physics/layer_2="Vehicle"
 3d_physics/layer_3="Pedestrian"
 3d_physics/layer_4="Traffic"
+3d_physics/layer_5="Shop glass"
 
 [physics]
 

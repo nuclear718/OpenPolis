@@ -2,6 +2,7 @@
 extends Node3D
 
 const Kit = preload("res://game/world/district_kit.gd")
+const Store := preload("res://game/world/store.gd")
 const Language := preload("res://game/core/language.gd")
 const PAINT := Color("#f7efdc")
 const YELLOW := Color("#ffc14a")
@@ -14,6 +15,8 @@ const PAVEMENT := 0.14
 const SIGNAL_CHANNELS := [Color.RED, Color.GREEN, Color.BLUE]
 
 var road_surfaces: Array[ShaderMaterial] = []
+var shops: Array[Store] = []
+var _tenants := {}
 var reflections := preload("res://game/world/street_reflections.gd").new()
 var _g: Kit
 var _rng := RandomNumberGenerator.new()
@@ -26,7 +29,9 @@ var _lenses: ShaderMaterial
 var _phase := Vector2i(2, 0)
 
 
-func build(config: Dictionary) -> void:
+func build(config: Dictionary, tenants: Array = []) -> void:
+	for profile in tenants:
+		_tenants[Vector3i(profile.cell[0], profile.cell[1], profile.corner)] = profile
 	_axes = config.axes
 	_half_road = config.road_width / 2.0
 	_sidewalk = config.sidewalk_width
@@ -51,6 +56,8 @@ func build(config: Dictionary) -> void:
 func set_language(code: String, font: Font) -> void:
 	for board in _signs:
 		board.localize(code, font)
+	for store in shops:
+		store.interior.set_language(code, font)
 
 
 ## 0 red, 1 amber, 2 green. Every block shares one material and timing source.
@@ -150,15 +157,19 @@ func _block(spec: Dictionary) -> void:
 		var edge := extent if corner % 2 == 0 else Vector2(extent.y, extent.x)
 		var quadrant := local.rotated_local(Vector3.UP, corner * PI / 2)
 		_g.frame = quadrant
-		_street(edge, corner, waterfront)
+		var tenant: Dictionary = _tenants.get(Vector3i(x, z, corner), {})
+		_street(edge, corner, waterfront, not tenant.is_empty())
 		var width := _rng.randf_range(0.49, 0.66) * edge.x
 		var depth := _rng.randf_range(0.46, 0.65) * edge.y
 		var pad := _sidewalk + _rng.randf_range(0.6, 2.5)
 		width = minf(width, edge.x - pad - 9.5)
 		depth = minf(depth, edge.y - pad - 9.5)
+		if not tenant.is_empty():
+			width = maxf(width, Store.WIDTH + 2.)
+			depth = maxf(depth, Store.DEPTH + 1.)
 		var location := Vector3(edge.x - pad - width / 2, PAVEMENT, edge.y - pad - depth / 2)
 		_g.frame = quadrant.translated_local(location)
-		_building(spec, corner, width, depth)
+		_building(spec, corner, width, depth, tenant)
 	_g.finish()
 
 
@@ -181,7 +192,7 @@ func _pavement(extent: Vector2) -> void:
 			_palm(island, _rng.randf_range(4.6, 7.2))
 
 
-func _street(edge: Vector2, corner: int, waterfront: Array) -> void:
+func _street(edge: Vector2, corner: int, waterfront: Array, entrance: bool) -> void:
 	var length := 2 * edge.x
 	_g.stamp("sidewalk", Vector3(0, -0.025, edge.y - 0.3), Vector3(length - 1.1, 0.14, 0.64), CURB, Basis(Vector3.RIGHT, 0.26))
 	_g.stamp("sidewalk", Vector3(edge.x - 0.29, -0.031, edge.y - 0.29), Vector3(0.59, 0.18, 0.59), CURB)
@@ -195,7 +206,7 @@ func _street(edge: Vector2, corner: int, waterfront: Array) -> void:
 		_palm(tree, _rng.randf_range(5.7, 8.6))
 		tree.x = edge.x * side * 0.76
 		_palm(tree, _rng.randf_range(6.2, 8.2))
-	_promenade(edge)
+	_promenade(edge, entrance)
 	# Each street end gets an overhead signal. At a dead end face back
 	# towards the district instead of out to sea.
 	var base := Vector3(0, PAVEMENT, edge.y - _sidewalk + 0.55)
@@ -287,7 +298,7 @@ func _palm(p: Vector3, height: float) -> void:
 		_g.stamp("blades", crown, Vector3(length, length, length), shade, basis)
 
 
-func _promenade(edge: Vector2) -> void:
+func _promenade(edge: Vector2, entrance: bool) -> void:
 	# Set dressing along the building side leaves the outer walking line clear.
 	var p := Vector3(edge.x * 0.16, PAVEMENT, edge.y - _sidewalk + 0.34)
 	_g.stamp("pole", p + Vector3.UP * 0.48, Vector3(0.68, 0.92, 0.68), METAL)
@@ -307,7 +318,7 @@ func _promenade(edge: Vector2) -> void:
 	var bench := BoxShape3D.new()
 	bench.size = Vector3(2.35, 0.83, 0.61)
 	_g.collider(p + Vector3.UP * 0.415, bench)
-	p.x = edge.x * 0.58
+	p.x = edge.x * (0.33 if entrance else 0.58)
 	_g.stamp("pole", p + Vector3.UP * 0.38, Vector3(0.31, 0.76, 0.31), Color("cc4338"))
 	_g.stamp("pole", p + Vector3.UP * 0.72, Vector3(0.39, 0.095, 0.39), Color("d85745"))
 	_g.stamp("bush", p + Vector3.UP * 0.75, Vector3(0.33, 0.22, 0.33), Color("e95b3f"))
@@ -315,19 +326,31 @@ func _promenade(edge: Vector2) -> void:
 	_g.stamp("pole", p + Vector3.UP * 0.10, Vector3(0.366, 0.09, 0.366), METAL)
 
 
-func _building(spec: Dictionary, corner: int, width: float, depth: float) -> void:
+func _building(spec: Dictionary, corner: int, width: float, depth: float, tenant: Dictionary) -> void:
 	var site := _g.frame
 	var floors := int(spec.floors[corner])
 	var height := 4.8 + 3.4 * (floors - 1)
 	var wall := Color(spec.wall).darkened(_rng.randf_range(0, 0.09))
-	var accent := Color(spec.accent)
+	var accent := Color(tenant.get("accent", spec.accent))
 	var flagship := int(spec.corner) == corner
-	var envelope := BoxShape3D.new()
-	envelope.size = Vector3(width, height, depth)
-	_g.collider(Vector3.UP * height * 0.5, envelope)
-	var shell := AABB(Vector3(-width * 0.5, 0, -depth * 0.5), envelope.size)
+	var shell := AABB(Vector3(-width * 0.5, 0, -depth * 0.5), Vector3(width, height, depth))
 	reflections.add(site * shell, accent)
-	_g.stamp("wall", Vector3.UP * height / 2, Vector3(width, height, depth), wall)
+	if tenant.is_empty():
+		_wall(shell.get_center(), shell.size, wall)
+	else:
+		# Cut the room out of both the mesh and the physics envelope.
+		var rear := depth - Store.DEPTH
+		var wing := (width - Store.WIDTH) / 2.
+		var mid := (depth - Store.DEPTH) / 2.
+		_wall(Vector3(0, height/2, -Store.DEPTH/2), Vector3(width, height, rear), wall)
+		_wall(Vector3(0, (height+Store.HEIGHT)/2, mid), Vector3(Store.WIDTH, height-Store.HEIGHT, Store.DEPTH), wall)
+		for side in [-1., 1.]:
+			_wall(Vector3(side*(width-wing)/2, height/2, mid), Vector3(wing, height, Store.DEPTH), wall)
+		var store := Store.new()
+		store.transform = site.translated_local(Vector3.BACK * depth/2)
+		add_child(store)
+		store.setup(tenant, accent, _g)
+		shops.append(store)
 	_g.box(Vector3.UP * height, Vector3(width + 0.85, 0.32, depth + 0.85), TRIM)
 	_g.box(Vector3.UP * (height + 0.29), Vector3(width, 0.36, depth), accent)
 	_g.box(Vector3.UP * (height + 0.48), Vector3(width - 1, 0.14, depth - 1), CONCRETE)
@@ -340,15 +363,40 @@ func _building(spec: Dictionary, corner: int, width: float, depth: float) -> voi
 		var offset := depth if face % 2 == 0 else width
 		_g.frame = site.rotated_local(Vector3.UP, PI / 2 * face).translated_local(Vector3.BACK * offset / 2)
 		var title: Dictionary = spec.sign if flagship and face < 2 else {}
-		_shop(span, title, accent, spec.style)
+		var entrance := face == 0 and not tenant.is_empty()
+		if entrance:
+			_front_trim(span, accent)
+		else:
+			var side_display: bool = face == 1 and not tenant.is_empty() and spec.style == "market"
+			_shop(span, title, accent, spec.style, side_display)
 		if face < 2:
 			for side in [-1, 1]:
-				_planter(Vector3(side * span * 0.32, 0, 0.78), accent)
+				if not entrance or span >= Store.WIDTH + 8.:
+					_planter(Vector3(side * ((span+Store.WIDTH)/4 if entrance else span*.32), 0, .78), accent)
 		_windows(span, floors, spec.style, accent)
 		if flagship and spec.style == "hotel" and face < 2 and floors >= 5:
 			var sign_x := (span * 0.5 - 2.0) * (1 if face == 0 else -1)
 			_g.box(Vector3(sign_x, height - 6, 1.25), Vector3(3, 14, 0.8), accent)
 			_g.signboard(_hotel_sign, Vector3(sign_x, height - 6, 1.7), Vector2(2.5, 12.8), true)
+
+
+func _wall(center: Vector3, size: Vector3, color: Color) -> void:
+	var shape := BoxShape3D.new()
+	shape.size = size
+	_g.collider(center, shape)
+	_g.stamp("wall", center, size, color)
+
+
+func _front_trim(span: float, accent: Color) -> void:
+	var wing := (span - Store.WIDTH) * .5
+	for side in [-1., 1.]:
+		var x: float = (span - wing) * .5 * side
+		_g.box(Vector3(x, 3.96, .13), Vector3(wing, 1.38, .45), accent.darkened(.22))
+		_g.stamp("aluminum", Vector3(x, 4.67, .31), Vector3(wing, .10, .32), METAL)
+		_g.stamp("fixture", Vector3(x, 3.25, .22), Vector3(wing, .08, .08), TRIM)
+		_g.box(Vector3(x, 1.6, .04), Vector3(wing, 3.2, .12), METAL)
+		for i in range(floori(wing / .32)):
+			_g.box(Vector3(side*(Store.WIDTH*.5 + .16 + i*.32), 1.6, .15), Vector3(.17, 3.2, .12), Color("b77d55"))
 
 
 func _planter(p: Vector3, accent: Color) -> void:
@@ -362,7 +410,7 @@ func _planter(p: Vector3, accent: Color) -> void:
 		_g.stamp("flax", bush, Vector3(1.06, _rng.randf_range(0.74, 1.32), 0.96), color, Basis(Vector3.UP, i * 1.6))
 
 
-func _shop(span: float, title: Dictionary, accent: Color, style: String) -> void:
+func _shop(span: float, title: Dictionary, accent: Color, style: String, side_display: bool) -> void:
 	var panels := roundi(span / 2.6)
 	# Alpha selects merchandising, a lobby counter, artwork or Venetian blinds.
 	var glass := Color(GLASS, {"market": 0.12, "hotel": 0.36, "studio": 0.62, "flats": 0.87}[style])
@@ -380,11 +428,20 @@ func _shop(span: float, title: Dictionary, accent: Color, style: String) -> void
 		if i % 3 == 0:
 			_g.box(Vector3(x - step * 0.5, 1.77, 0.12), Vector3(0.26, 3.54, 0.44), Color("d5cbbd"))
 		_g.stamp("fixture", Vector3(x, 3.09, 0.75), Vector3(0.43, 0.049, 0.17), TRIM)
-	_g.stamp("aluminum", Vector3(0, 1.31, 0.286), Vector3(2.65, 2.62, 0.16), entry)
+	# From the other street the real entrance is around the left corner.
+	# Keep this face a window display instead of drawing a second door.
+	if side_display:
+		for i in 3:
+			for dy: float in [-1., 1.]:
+				_g.stamp("fixture", Vector3(-span*.39+i*.58, 3.98+dy*.20, .416),
+					Vector3(.58, .115, .06), TRIM, Basis(Vector3.BACK, dy*PI*.25))
+	else:
+		_g.stamp("aluminum", Vector3(0, 1.31, 0.286), Vector3(2.65, 2.62, 0.16), entry)
 	for side: float in [-1.0, 1.0]:
-		_g.stamp("shop", Vector3(side * 0.62, 1.35, 0.38), Vector3(1.16, 2.25, 1.0), glass)
-		_g.stamp("trim", Vector3(side * 0.18, 1.2, 0.47), Vector3(0.05, 0.73, 0.052), TRIM)
-		_g.stamp("trim", Vector3(side * 0.62, 0.26, 0.40), Vector3(1.16, 0.17, 0.02), Color("8d908c"))
+		if not side_display:
+			_g.stamp("shop", Vector3(side * 0.62, 1.35, 0.38), Vector3(1.16, 2.25, 1.0), glass)
+			_g.stamp("trim", Vector3(side * 0.18, 1.2, 0.47), Vector3(0.05, 0.73, 0.052), TRIM)
+			_g.stamp("trim", Vector3(side * 0.62, 0.26, 0.40), Vector3(1.16, 0.17, 0.02), Color("8d908c"))
 		_g.box(Vector3(side * (span * 0.5 - 0.19), 1.81, 0.15), Vector3(0.44, 3.62, 0.49), Color("cabfae"))
 	var color := accent if not title.is_empty() else accent.darkened(0.40)
 	_g.box(Vector3(0, 3.96, 0.13), Vector3(span + 0.6, 1.38, 0.45), color)
@@ -396,7 +453,7 @@ func _shop(span: float, title: Dictionary, accent: Color, style: String) -> void
 			var x := (span * 0.5 - 0.25 - i * 0.17) * side
 			_g.stamp("trim", Vector3(x, 3.99, 0.401), Vector3(0.086, 1.18, 0.07), Color("d1ab70"))
 	if not title.is_empty():
-		_g.signboard(title, Vector3(0, 3.98, 0.412), Vector2(span - 3.1, 1.11))
+		_g.signboard(title, Vector3(0, 3.98, 0.412), Vector2(span * .58 if side_display else span - 3.1, 1.11))
 	if style == "market":
 		var awning := BoxShape3D.new()
 		awning.size = Vector3(span - 0.8, 0.82, 1.96)

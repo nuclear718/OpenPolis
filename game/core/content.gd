@@ -3,7 +3,9 @@ extends RefCounted
 
 const Language := preload("res://game/core/language.gd")
 const Route := preload("res://game/traffic/routes.gd")
-const FILES := ["district", "session", "vehicle", "quests", "npcs", "crowd", "traffic"]
+const FILES := ["district", "session", "vehicle", "quests", "npcs", "crowd", "traffic", "shops"]
+const SHOP_TYPES := ["cafe", "market", "workshop", "garage", "bar", "bakery", "florist", "records", "photo", "surf"]
+const UPGRADES := ["turbo", "grip", "lagoon"]
 const VEHICLE_RANGES := {
 	"mass_kg": [100, 10000],
 	"drive": {
@@ -51,7 +53,7 @@ static func load_all() -> Dictionary:
 
 static func validate(data: Dictionary) -> String:
 	for key in FILES:
-		if key in ["npcs", "quests"]:
+		if key in ["npcs", "quests", "shops"]:
 			if not data.get(key) is Array or data[key].is_empty():
 				return key + ".json: expected a nonempty array"
 		elif not data.get(key) is Dictionary:
@@ -72,7 +74,73 @@ static func validate(data: Dictionary) -> String:
 	issue = _traffic(data.traffic, data.district)
 	if not issue.is_empty():
 		return "traffic.json" + issue
+	issue = _shops(data.shops, data.district)
+	if not issue.is_empty():
+		return "shops.json" + issue
 	return _people_and_jobs(data)
+
+
+static func _shops(shops: Array, district: Dictionary) -> String:
+	# District validation already guarantees a building at each cell and corner.
+	var last: int = district.axes.size() - 2
+	var sites := {}
+	var ids := {}
+	var names := {}
+	for i in shops.size():
+		var path := "[%d]" % i
+		var shop: Variant = shops[i]
+		if not shop is Dictionary or shop.get("id") not in SHOP_TYPES:
+			return path + ".id: unknown shop type"
+		if ids.has(shop.id):
+			return path + ".id: duplicate shop " + shop.id
+		ids[shop.id] = true
+		var issue := _translated(shop, ["name"])
+		if issue.is_empty() and shop.has("accent"):
+			issue = _fields(shop, [], ["accent"])
+		if not issue.is_empty():
+			return path + issue
+		var cell: Variant = shop.get("cell")
+		if not cell is Array or cell.size() != 2 or not _integer(cell[0], 0, last) or not _integer(cell[1], 0, last):
+			return path + ".cell: expected [column, row] inside the grid"
+		if not _integer(shop.get("corner"), 0, 3):
+			return path + ".corner: expected an integer from 0 to 3"
+		var site := Vector3i(int(cell[0]), int(cell[1]), int(shop.corner))
+		if sites.has(site):
+			return path + ".corner: building already occupied by " + sites[site]
+		sites[site] = shop.id
+		if not shop.get("items") is Array or shop.items.is_empty() or shop.items.size() > 3:
+			return path + ".items: expected 1 to 3 listings"
+		var listed := {}
+		for j in shop.items.size():
+			var prefix := path + ".items[%d]" % j
+			var item: Variant = shop.items[j]
+			if not item is Dictionary:
+				return prefix + ": expected an object"
+			issue = _fields(item, ["id"])
+			if issue.is_empty():
+				issue = _translated(item, ["name"])
+			if not issue.is_empty():
+				return prefix + issue
+			if listed.has(item.id):
+				return prefix + ".id: duplicate item " + item.id
+			listed[item.id] = true
+			if names.has(item.id) and names[item.id] != item.name:
+				return prefix + ".name: conflicting names for " + item.id
+			names[item.id] = item.name
+			if not _integer(item.get("buy"), 2, 1000000):
+				return prefix + ".buy: expected an integer from 2 to 1000000"
+			if not _integer(item.get("sell"), 1, int(item.buy) - 1):
+				return prefix + ".sell: expected a positive integer below buy price"
+			if not _integer(item.get("stock"), 0, 999):
+				return prefix + ".stock: expected an integer from 0 to 999"
+			if not item.get("starter", false) is bool:
+				return prefix + ".starter: expected a boolean"
+			# Each upgrade is either in the garage or fitted to the one player car.
+			if (item.id in UPGRADES) != (shop.id == "garage"):
+				return prefix + ".id: upgrades belong exclusively to the garage"
+			if shop.id == "garage" and (item.stock != 1 or item.get("starter", false)):
+				return prefix + ": the garage must hold exactly one of each upgrade"
+	return ""
 
 
 static func _traffic(t: Dictionary, district: Dictionary) -> String:

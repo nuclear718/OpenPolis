@@ -7,10 +7,12 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // All opaque bodywork can use one draw even as the brake and reverse lamps change.
 instance uniform float braking = 0.0;
 instance uniform float reversing = 0.0;
+instance uniform vec4 paint_override = vec4(0.0);
 varying vec3 local_position;
 
 void vertex() {
 	local_position = VERTEX;
+	COLOR.rgb = mix(COLOR.rgb, paint_override.rgb, paint_override.a * (1.0 - COLOR.a));
 }
 
 float fleck(vec3 p) {

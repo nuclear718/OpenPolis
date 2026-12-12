@@ -43,7 +43,9 @@ var _cursor := 0
 
 
 func build(config: Dictionary, hubs: Array) -> void:
-	_paint = Color(config.paint)
+	# Opaque body vertices use alpha zero to mark repaintable panels. The
+	# stripes remain separate even if their original RGB matches the paint.
+	_paint = Color(Color(config.paint), 0.)
 	_ivory = Color(config.stripe)
 	_shell()
 	_canopy()
@@ -58,6 +60,11 @@ func build(config: Dictionary, hubs: Array) -> void:
 	_tires(hubs)
 	_tracks()
 	_contact_shadow()
+
+
+func set_paint_override(color: Color) -> void:
+	# Same encoded RGB as the original vertex colors, before finish.gdshader's gamma correction.
+	_car_mesh.set_instance_shader_parameter("paint_override", Vector4(color.r, color.g, color.b, color.a))
 
 
 func _width(z: float) -> float:
@@ -291,7 +298,7 @@ func _cockpit() -> void:
 		_body.pill(Vector3(x,0.371,0.377),Vector3(0.453,0.351,0.123),0.105,TRIM,Panels.TIRE)
 		_body.pill(Vector3(x,0.567,0.405),Vector3(0.245,0.198,0.139),0.058,RUBBER,Panels.TIRE)
 		_body.pill(Vector3(x,0.575,0.479),Vector3(0.141,0.033,0.012),0.013,TRIM,Panels.BLACK)
-		_body.brace(Vector3(s*0.537,0.325,0.445),Vector3(s*0.227,0.499,0.445),0.036,_paint)
+		_body.brace(Vector3(s*0.537,0.325,0.445),Vector3(s*0.227,0.499,0.445),0.036,Color(_paint,1.))
 		_body.brace(Vector3(s*0.71,0.325,0.99),Vector3(s*0.51,0.662,0.636),0.033,TRIM,Panels.ALLOY)
 	var wheel_axis := Basis(Vector3.UP,-PI/2)*Basis(Vector3.BACK,0.23)
 	var hub := Vector3(-.384, .374, -.185)
@@ -419,7 +426,7 @@ func _tires(hubs: Array) -> void:
 	var tire := Wheels.build(RADIUS)
 	var material := tire.mesh.surface_get_material(0) as ShaderMaterial
 	reflective_surfaces.append(material)
-	var brake := Wheels.caliper(_paint, material)
+	var brake := Wheels.caliper(Color(_paint,1.), material)
 	for point: Vector3 in hubs:
 		var pivot := Node3D.new()
 		pivot.position = point + Vector3.DOWN * 0.25

@@ -44,6 +44,20 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 
 [Bystander](game/actors/bystander.gd) 查詢第 2 層的實際車體碰撞形狀，依相對速度判定受傷。同一次接觸只計一次傷害，分開再撞會累積。未致命時依序倒下、休息、起身、跛行。致命時關閉站立碰撞層，保留側頭、閉眼及四肢不對稱的倒地姿勢。這些判定數值用於遊戲平衡。
 
+## 商店與交易
+
+[街區生成器](game/world/district.gd) 依店家的街區格與角落，將原本的實心建物切成後段、兩翼與上層，在一樓留出寬 14 m、深 12 m、高 4.2 m 的空間。[店面](game/world/store.gd) 以門口地面中央為原點，局部 −Z 通往室內。櫥窗同時在第 1 層和第 5 層，第 5 層專供車身預測接觸。一般商店門寬 1.6 m，改裝廠的中央車道寬 4.9 m。模型與碰撞體共用入口尺寸。
+
+車輛用下一個物理步的車身形狀檢查玻璃。預計撞碎時先移除玻璃碰撞並消耗部分法向速度，使車輛能沿原方向進入。其餘接觸由 Jolt 回報，按撞擊前的法向速度計算。每店獨立從完好開始，1.8、5、9、14、20 m/s 分別增加 1 至 5 級，最高 5 級。每次取最強接觸，同一次衝入店內撞到櫃檯只計一次。
+
+[室內陳列](game/world/shop.gd) 依序顯示裂痕、碎玻璃、掉落的遮棚、傾倒貨架與停業狀態。碎片屬於視覺效果，保留通道。櫃檯和下櫃維持碰撞。第 5 級停業後仍可進出。
+
+主場景會在開啟選單及每次買賣時重新確認玩家在該店內且店家仍營業。十間店都可步行進入，改裝廠也允許駕駛停穩後留在車內操作。[交易系統](game/core/trade.gd) 只接受店家 ID、品項 ID 與買賣方向，按店內定價同步更新庫存、共用背包與委託錢包。按 R 保留本局狀態，重新啟動時重設。測試見 [交易](tests/trade.gd) 和 [實際進店及撞擊](tests/shops.gd)。
+
+改裝廠獨家販售的零件各有一份。交易成功後才更新本局唯一的 Sol 07。渦輪與輪胎透過[車輛](game/vehicle/car.gd)的加速及抓地係數生效。烤漆使用單車的著色器參數，保留飾條及燈具。詳見[改裝測試](tests/tuning.gd)。
+
+[酒吧與改裝廠](game/world/shop_venues.gd)和[各店商品](game/world/shop_goods.gd)使用街區共用的材質與網格。[點唱機](game/core/jukebox.gd)產生兩首循環樂曲，按 J 切換曲目或停止，離開酒吧或停業時同步停止音樂和燈光。
+
 ## 內容介面
 
 首次開啟使用英文。按 **L** 或點擊右上角語言名稱可即時切換英文、繁中與日文。文字欄位使用 `en`、`zh_TW`、`ja` 三個鍵，詳見[翻譯指南](docs/LOCALIZATION.md)。
@@ -60,6 +74,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 | [traffic.json](data/traffic.json) | `models` 設定車身尺寸（m）、車重（kg）、加速（m/s²）與色票。`signals` 單位為秒。`routes[].vehicles` 各筆為 `[車型, 起始里程（m）, 巡航速度（km/h）]`。上限 48 輛，設 `routes: []` 可停用車流 |
 | [npcs.json](data/npcs.json) | 唯一 `id`、`position`、`name`、`color`、`persona`、`greeting` 與 `quest_id`。預設人行道高度 0.14 m。選填的 `appearance` 可指定既有居民外觀，省略時按 ID 配對 |
 | [quests.json](data/quests.json) | `trigger` 目前支援 `arrive`。距離 `target` 不超過 `radius` 時結算一次 `reward`。每局只允許一個進行中的委託 |
+| [shops.json](data/shops.json) | `cell`、`corner` 選擇店址，`accent` 可自訂配色。每店 1 至 3 個品項。相同商品共用 ID 和三語名稱，各店自訂玩家買價 `buy`、賣價 `sell` 和庫存 `stock`。標有 `starter` 的商品開局持有一件 |
 
 增加街區需維持軸線順序、對稱的外圍與完整方格。建物使用固定種子按街區生成，以 MultiMesh 合批。擴圖後仍須檢查燈塔、海岸、地圖標記及攝影機遠裁切。實際街道資料匯入留給獨立工具，第一版沒有使用外部地圖資料。
 
@@ -79,7 +94,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 - 著色器沿反射方向求最近交點，以樓層和窗格近似鏡頭外的立面。落空時沿用天空。這條路徑只算一次反射，沒有逐三角形追蹤或多次反彈。螢幕空間效果在遮擋和畫面邊緣仍會受限。
 - [道路](game/world/road.gdshader) 使用世界座標，讓積水、磨耗和輪跡跨過標線。車漆的金屬度、粗糙度與透明保護層存於頂點 UV 通道。燈殼自發光、煞車燈投光與底盤接觸陰影跟隨車輛，不改變碰撞體。
 - [輪圈](game/vehicle/wheels.gd) 以局部 +X 為外側，四輪共用網格和[金屬著色器](game/vehicle/alloy.gdshader)。轉向與懸吊作用於輪心，輪圈和碟盤一起轉動，卡鉗固定在輪心支架上。遠景使用簡化索引，保留胎徑和輪輻輪廓。
-- 建物以街區為單位合批。店面以視差模擬內部陳列，不能進入。號誌為靜態佈景，外海船隻、山脊和天際線在原有通行範圍之外。
+- 建物以街區為單位合批。地圖標記的十間商店有實體室內空間，其餘店面以視差模擬內部陳列。外海船隻、山脊和天際線在原有通行範圍之外。
 
 ## 外部美術的提交規格
 

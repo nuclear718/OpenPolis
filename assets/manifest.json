@@ -5,14 +5,21 @@
       "data/session.json",
       "data/vehicle.json",
       "data/npcs.json",
-      "data/quests.json",
-      "data/strings.json"
+      "data/quests.json"
     ],
     "author": "OpenPolis contributors",
     "license": "CC0-1.0",
-    "source": "Original OpenPolis map, tuning, UI strings, characters and delivery scripts",
+    "source": "Original OpenPolis map, tuning, characters and delivery scripts",
     "changes": "AI-assisted authoring in JSON, verified in engine. Fictional district without imported map data.",
     "notice": "licenses/LEGACY-CC0.txt"
+  },
+  {
+    "files": ["data/shops.json", "data/strings.json"],
+    "author": "OpenPolis contributors",
+    "license": "LicenseRef-OpenPolis-Assets",
+    "source": "Sunport shops, merchandise and localised UI text. Earlier strings.json content remains CC0 as documented in licenses/legacy-assets.json.",
+    "changes": "AI-assisted original shop locations, stock, pricing, inventory and interface translations. Only protectable new additions are covered.",
+    "notice": "LICENSE-ASSETS"
   },
   {
     "files": [

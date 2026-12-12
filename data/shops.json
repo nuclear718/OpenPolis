@@ -1,0 +1,192 @@
+[
+  {
+    "id": "cafe",
+    "name": {"en": "Coral Cafe", "zh_TW": "珊瑚咖啡", "ja": "コーラルカフェ"},
+    "cell": [2, 2], "corner": 2,
+    "items": [
+      {
+        "id": "mug", "name": {"en": "Coral mug", "zh_TW": "珊瑚馬克杯", "ja": "サンゴのマグ"},
+        "buy": 20, "sell": 14, "stock": 3, "starter": true
+      },
+      {
+        "id": "brew", "name": {"en": "Cold brew", "zh_TW": "冷萃咖啡", "ja": "水出しコーヒー"},
+        "buy": 12, "sell": 8, "stock": 6
+      },
+      {
+        "id": "beans", "name": {"en": "Coffee beans", "zh_TW": "咖啡豆", "ja": "コーヒー豆"},
+        "buy": 25, "sell": 19, "stock": 2
+      }
+    ]
+  },
+  {
+    "id": "market",
+    "name": {"en": "Tide Market", "zh_TW": "潮汐市場", "ja": "潮風市場"},
+    "cell": [1, 1], "corner": 0,
+    "items": [
+      {
+        "id": "salt", "name": {"en": "Sea salt", "zh_TW": "海鹽", "ja": "海の塩"},
+        "buy": 21, "sell": 16, "stock": 5, "starter": true
+      },
+      {
+        "id": "beans", "name": {"en": "Coffee beans", "zh_TW": "咖啡豆", "ja": "コーヒー豆"},
+        "buy": 14, "sell": 10, "stock": 5
+      },
+      {
+        "id": "towel", "name": {"en": "Shop towel", "zh_TW": "擦車布", "ja": "洗車クロス"},
+        "buy": 22, "sell": 16, "stock": 2
+      }
+    ]
+  },
+  {
+    "id": "workshop",
+    "name": {"en": "Harbor Works", "zh_TW": "港灣工作坊", "ja": "港の工房"},
+    "cell": [2, 1], "corner": 3,
+    "items": [
+      {
+        "id": "wax", "name": {"en": "Car wax", "zh_TW": "車蠟", "ja": "車用ワックス"},
+        "buy": 28, "sell": 18, "stock": 3, "starter": true
+      },
+      {
+        "id": "towel", "name": {"en": "Shop towel", "zh_TW": "擦車布", "ja": "洗車クロス"},
+        "buy": 10, "sell": 6, "stock": 4
+      },
+      {
+        "id": "brew", "name": {"en": "Cold brew", "zh_TW": "冷萃咖啡", "ja": "水出しコーヒー"},
+        "buy": 24, "sell": 18, "stock": 2
+      }
+    ]
+  },
+  {
+    "id": "garage",
+    "name": {"en": "Apex Tuning", "zh_TW": "極速汽車改裝廠", "ja": "エイペックス改造店"},
+    "cell": [1, 2], "corner": 2, "accent": "#077c86",
+    "items": [
+      {
+        "id": "turbo", "name": {"en": "Turbo kit", "zh_TW": "渦輪套件", "ja": "ターボキット"},
+        "buy": 50, "sell": 35, "stock": 1
+      },
+      {
+        "id": "grip", "name": {"en": "Sport tires", "zh_TW": "運動輪胎", "ja": "スポーツタイヤ"},
+        "buy": 35, "sell": 23, "stock": 1
+      },
+      {
+        "id": "lagoon", "name": {"en": "Lagoon paint", "zh_TW": "潟湖綠烤漆", "ja": "ラグーングリーン"},
+        "buy": 20, "sell": 12, "stock": 1
+      }
+    ]
+  },
+  {
+    "id": "bar",
+    "name": {"en": "Dusk Bar", "zh_TW": "暮潮酒吧", "ja": "夕凪バー"},
+    "cell": [2, 0], "corner": 0, "accent": "#84328f",
+    "items": [
+      {
+        "id": "fizz", "name": {"en": "Sunset fizz", "zh_TW": "落日氣泡特調", "ja": "夕焼けフィズ"},
+        "buy": 14, "sell": 9, "stock": 7
+      },
+      {
+        "id": "lime", "name": {"en": "Fresh lime", "zh_TW": "青檸", "ja": "ライム"},
+        "buy": 8, "sell": 5, "stock": 8, "starter": true
+      },
+      {
+        "id": "vinyl", "name": {"en": "Harbor vinyl", "zh_TW": "港灣黑膠", "ja": "港のレコード"},
+        "buy": 32, "sell": 24, "stock": 2
+      }
+    ]
+  },
+  {
+    "id": "bakery",
+    "name": {"en": "Sunrise Bakery", "zh_TW": "朝陽麵包坊", "ja": "朝日のパン屋"},
+    "cell": [2, 3], "corner": 2, "accent": "#c16928",
+    "items": [
+      {
+        "id": "loaf", "name": {"en": "Sourdough", "zh_TW": "酸種麵包", "ja": "サワーブレッド"},
+        "buy": 9, "sell": 5, "stock": 9, "starter": true
+      },
+      {
+        "id": "tart", "name": {"en": "Lemon tart", "zh_TW": "檸檬塔", "ja": "レモンタルト"},
+        "buy": 13, "sell": 9, "stock": 4
+      },
+      {
+        "id": "beans", "name": {"en": "Coffee beans", "zh_TW": "咖啡豆", "ja": "コーヒー豆"},
+        "buy": 23, "sell": 18, "stock": 4
+      }
+    ]
+  },
+  {
+    "id": "florist",
+    "name": {"en": "Petal & Fern", "zh_TW": "花嶼花店", "ja": "花とシダ"},
+    "cell": [0, 2], "corner": 0, "accent": "#b33760",
+    "items": [
+      {
+        "id": "rose", "name": {"en": "Rose bouquet", "zh_TW": "玫瑰花束", "ja": "バラの花束"},
+        "buy": 18, "sell": 12, "stock": 6, "starter": true
+      },
+      {
+        "id": "fern", "name": {"en": "Potted fern", "zh_TW": "蕨類盆栽", "ja": "シダの鉢植え"},
+        "buy": 22, "sell": 14, "stock": 4
+      },
+      {
+        "id": "vase", "name": {"en": "Ceramic vase", "zh_TW": "陶瓷花瓶", "ja": "陶器の花瓶"},
+        "buy": 24, "sell": 16, "stock": 5
+      }
+    ]
+  },
+  {
+    "id": "records",
+    "name": {"en": "Pier Records", "zh_TW": "碼頭唱片行", "ja": "波止場レコード"},
+    "cell": [0, 0], "corner": 1, "accent": "#384f93",
+    "items": [
+      {
+        "id": "vinyl", "name": {"en": "Harbor vinyl", "zh_TW": "港灣黑膠", "ja": "港のレコード"},
+        "buy": 16, "sell": 11, "stock": 6
+      },
+      {
+        "id": "tape", "name": {"en": "Mixtape", "zh_TW": "精選卡帶", "ja": "カセットテープ"},
+        "buy": 12, "sell": 7, "stock": 5, "starter": true
+      },
+      {
+        "id": "phones", "name": {"en": "Headphones", "zh_TW": "耳罩式耳機", "ja": "ヘッドホン"},
+        "buy": 36, "sell": 24, "stock": 4
+      }
+    ]
+  },
+  {
+    "id": "photo",
+    "name": {"en": "Bay Camera", "zh_TW": "海灣相機行", "ja": "ベイカメラ"},
+    "cell": [3, 1], "corner": 0, "accent": "#26586b",
+    "items": [
+      {
+        "id": "film", "name": {"en": "35mm film", "zh_TW": "35mm 底片", "ja": "35mm フィルム"},
+        "buy": 16, "sell": 10, "stock": 8, "starter": true
+      },
+      {
+        "id": "camera", "name": {"en": "Film camera", "zh_TW": "底片相機", "ja": "フィルムカメラ"},
+        "buy": 68, "sell": 45, "stock": 2
+      },
+      {
+        "id": "album", "name": {"en": "Photo album", "zh_TW": "相簿", "ja": "写真アルバム"},
+        "buy": 21, "sell": 12, "stock": 4
+      }
+    ]
+  },
+  {
+    "id": "surf",
+    "name": {"en": "South Pier Surf", "zh_TW": "南岸衝浪店", "ja": "南岸サーフ"},
+    "cell": [3, 3], "corner": 2, "accent": "#157f9d",
+    "items": [
+      {
+        "id": "board", "name": {"en": "Surfboard", "zh_TW": "衝浪板", "ja": "サーフボード"},
+        "buy": 72, "sell": 50, "stock": 3
+      },
+      {
+        "id": "goggles", "name": {"en": "Swim goggles", "zh_TW": "泳鏡", "ja": "水中ゴーグル"},
+        "buy": 19, "sell": 11, "stock": 6, "starter": true
+      },
+      {
+        "id": "towel", "name": {"en": "Shop towel", "zh_TW": "擦車布", "ja": "洗車クロス"},
+        "buy": 21, "sell": 15, "stock": 4
+      }
+    ]
+  }
+]

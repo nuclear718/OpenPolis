@@ -56,6 +56,11 @@ func _settings() -> void:
 		for resident in content.npcs:
 			messages.append(resident.name[code])
 			messages.append(resident.greeting[code])
+		for shop in content.shops:
+			messages.append(shop.name[code])
+			for item in shop.items:
+				messages.append(item.name[code])
+				_check(font.get_string_size(item.name[code], 0, -1, 19).x <= 184, code + " item name")
 		for job in content.quests:
 			messages.append(job.title[code])
 			messages.append(job.description[code])

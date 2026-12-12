@@ -5,6 +5,7 @@
   <a href="https://github.com/nuclear718/OpenPolis/releases/tag/media-first-brew-v1">Gameplay trailer</a> &nbsp;·&nbsp;
   <a href="#run-from-source">Run from source</a> &nbsp;·&nbsp;
   <a href="#meet-the-locals">Meet&nbsp;the&nbsp;locals</a> &nbsp;·&nbsp;
+  <a href="#trade-in-sunport">Visit the shops</a> &nbsp;·&nbsp;
   <a href="#repaint-the-sol-07">Repaint&nbsp;the&nbsp;car</a> &nbsp;·&nbsp;
   <a href="#contribute"><strong>Contribute</strong></a>
 </p>
@@ -90,6 +91,9 @@ To try a language for one session, run `python3 tools/run.py -- --language=ja`. 
 | Right mouse drag / C | Look around / look behind |
 | Mouse wheel | Zoom while stopped in the car |
 | F / Enter / Esc | Talk to a nearby resident / send / cancel |
+| F inside a shop | Open or close the trading menu. At Apex Tuning you can stay in the parked car. |
+| J inside Dusk Bar | Play Harbor Lights, switch to Boardwalk, then stop |
+| W / S, A / D in the menu | Select an item, buy / sell one. Click a price to trade or press Esc to leave. |
 | Q / G | Ask for a delivery / invite or dismiss a passenger |
 | Tab / H | Toggle the map / controls guide |
 | F2 / F3 | Toggle the HUD / switch graphics quality on Forward+ |
@@ -97,6 +101,31 @@ To try a language for one session, run `python3 tools/run.py -- --language=ja`. 
 | Esc / R | Pause or resume / return to the start |
 
 </details>
+
+## Trade in Sunport
+
+Press **Tab** to find ten shop entrances around Sunport. Stop, press **E** and walk through the central doorway. Press **F** inside to see the shop's stock, your bag and both prices. Shops share your delivery wallet. Each shop has its own stock.
+
+| Shop | Entrance | Stock |
+| --- | --- | --- |
+| Coral Cafe | East of the starting intersection, facing north | Coral mug, cold brew, coffee beans |
+| Tide Market | West of the intersection, facing south | Sea salt, coffee beans, shop towel |
+| Harbor Works | North of the intersection, facing west, under Sol Hotel | Car wax, shop towel, cold brew |
+| Apex Tuning | West along the starting cross street, facing north | Turbo kit, sport tires, lagoon paint |
+| Dusk Bar | Northeast of the start, facing south | Sunset fizz, fresh lime, Harbor vinyl |
+| Pier Records | Northwest corner of town, facing east | Harbor vinyl, mixtape, headphones |
+| Bay Camera | East end of the starting cross street, facing south | 35mm film, film camera, photo album |
+| Petal & Fern | Southwest of the start, facing south | Rose bouquet, potted fern, ceramic vase |
+| Sunrise Bakery | One block south of Coral Cafe, facing north | Sourdough, lemon tart, coffee beans |
+| South Pier Surf | Southeast of the start, facing north | Surfboard, swim goggles, shop towel |
+
+**Try your first sale.** You start with one item to sell at each of the nine retail shops. Sell the mug at Coral Cafe for $14, buy a cold brew for $12 and take it to Harbor Works. Sell it there for $18 to finish with $20. Edit the [shop catalogue](data/shops.json) to tune the prices or stock.
+
+**Tune your Sol 07.** Find the teal wheel on the map. Drive between the glass panels at Apex Tuning, stop on the marked tracks and press **F**. Use **W / S** to select, **A** to fit and **D** to remove and sell. The $50 turbo adds 25% acceleration. The $35 tires add 20% grip in normal driving. The $20 lagoon paint keeps the ivory stripes. Your first $120 coffee delivery covers all three.
+
+**Take a record to Dusk Bar.** Buy Harbor vinyl at Pier Records for $16. Look for the pink glass on the map and sell the record there for $24. Press **J** to play either of two original tracks, including while trading. The jukebox goes quiet when you leave.
+
+**Watch the storefronts.** Impacts can crack the glass, break through the windows, tear down the awning, topple shelves or close the shop. Strong hits can skip stages. A closed shop stays accessible on foot. **R** keeps your upgrades, inventory, money, stock and damage intact. Restarting the game restores the district, stock car and starting bag.
 
 ## Share the road
 
@@ -189,7 +218,7 @@ Offline dialogue recognizes keywords in all three languages. Residents can also 
 
 The screenshots use Godot's **Forward+** renderer on **High quality**. We used a separate camera for the cinematic views. The two delivery screenshots show the standard chase camera and HUD.
 
-Soft shadows, volumetric fog, screen-space reflections and indirect lighting give the streets depth. A [reflection shader](game/world/street_ray.gdshaderinc) traces a single bounce against simplified nearby buildings, so a storefront outside the camera view can still appear in the paint, glass, wheels and puddles. This approximation runs without hardware ray tracing. Shop interiors are decorative.
+Soft shadows, volumetric fog, screen-space reflections and indirect lighting give the streets depth. A [reflection shader](game/world/street_ray.gdshaderinc) traces a single bounce against simplified nearby buildings, so a storefront outside the camera view can still appear in the paint, glass, wheels and puddles. This approximation runs without hardware ray tracing. All ten shops marked on the map have walkable interiors.
 
 Press **F3** to switch between **High quality** and **Performance** for the session, even while paused. Performance retains the sky, textured surfaces and shorter-range shadows.
 
