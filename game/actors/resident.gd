@@ -17,6 +17,7 @@ var _shins: Array[Node3D] = []
 var _feet: Array[Node3D] = []
 var _arms: Array[Node3D] = []
 var _elbows: Array[Node3D] = []
+var _panels: Array[Wardrobe.Cut.JointPanel] = []
 var _seated := false
 var attention := 0.0
 var _clock := 0.0
@@ -55,6 +56,7 @@ func build(style: int, jacket: Color) -> void:
 	_phone.position = Vector3(-.023, -.343, -.018)
 	outfit.m.tab(Vector3.ZERO, Vector3(.007, .079, .039), Wardrobe.INK, Wardrobe.HIDE)
 	outfit.m.bind(_phone, "Phone")
+	_panels = outfit.m.panels
 	animate(0, "idle", 0)
 
 
@@ -106,6 +108,14 @@ func animate(speed: float, mode: String, delta: float) -> void:
 	_phone.visible = _call > .45
 	if _call > 0.0:
 		_hold_phone()
+	_dress()
+
+
+func _dress() -> void:
+	# Finish the pose in the same tick. A render between physics and idle
+	# callbacks must not see the previous knee angle above the current shoe.
+	for panel in _panels:
+		panel.sync_pose()
 
 
 # The seat locates the hip. Legs are hidden in the opaque lower cabin.
@@ -122,6 +132,7 @@ func _sit(driver: bool) -> void:
 			_thighs[i].visible = false
 			_arms[i].rotation = Vector3(.46 if driver else .1, 0, .08*side)
 			_elbows[i].rotation = Vector3(1.96 if driver else 1.48, -.15*side, -.25*side)
+		_dress()
 	_chest.rotation = Vector3(.055 if driver else .1, 0, 0)
 	_head.rotation = Vector3(-.058 + .018*sin(_clock*1.25), .06*sin(_clock*.86), 0)
 

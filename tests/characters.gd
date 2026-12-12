@@ -70,13 +70,18 @@ func _motion(rig: Resident) -> void:
 	var left_leads := false
 	var right_leads := false
 	var stable := true
+	var fitted := rig._panels.size() == 6
 	for frame in 90:
 		rig.animate(6., "flee", STEP)
+		for panel in rig._panels:
+			var pose: Basis = panel.material_override.get_shader_parameter("limb_rotation")
+			fitted = fitted and pose.is_equal_approx(panel.joint.basis)
 		var stride := rig._feet[0].global_position.z - rig._feet[1].global_position.z
 		left_leads = left_leads or stride < -.25
 		right_leads = right_leads or stride > .25
 		for joint in rig._feet + rig._elbows + [rig._head]:
 			stable = stable and joint.global_transform.is_finite()
+	_check(fitted, "sleeves, hands and trouser cuffs track the joint on every tick")
 	_check(stable and left_leads and right_leads, "finite transforms and alternating strides")
 	for frame in 30:
 		rig.animate(0., "report", STEP)

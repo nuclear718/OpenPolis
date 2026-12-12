@@ -17,13 +17,13 @@ class JointPanel extends MeshInstance3D:
 	var joint: Node3D
 	var leg := false
 
-	func _process(_delta: float) -> void:
-		if is_visible_in_tree():
-			material_override.set_shader_parameter("limb_rotation", joint.basis)
-			if leg:
-				material_override.set_shader_parameter("pelvis_rotation", joint.get_parent().basis.transposed())
+	func sync_pose() -> void:
+		material_override.set_shader_parameter("limb_rotation", joint.basis)
+		if leg:
+			material_override.set_shader_parameter("pelvis_rotation", joint.get_parent().basis.transposed())
 
 
+var panels: Array[JointPanel] = []
 var _points := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
@@ -50,6 +50,7 @@ func bind(parent: Node3D, label: String, joint: Node3D = null, hand := 0.) -> vo
 	if joint:
 		var panel := JointPanel.new()
 		panel.joint = joint
+		panels.append(panel)
 		panel.extra_cull_margin = .55
 		panel.material_override = _material.duplicate()
 		panel.leg = joint.position.y < -.4
