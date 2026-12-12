@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="#play"><strong>Download a build</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/nuclear718/OpenPolis/releases/tag/media-first-brew-v1">Gameplay trailer</a> &nbsp;·&nbsp;
   <a href="#run-from-source">Run from source</a> &nbsp;·&nbsp;
   <a href="#meet-the-locals">Meet&nbsp;the&nbsp;locals</a> &nbsp;·&nbsp;
   <a href="#repaint-the-sol-07">Repaint&nbsp;the&nbsp;car</a> &nbsp;·&nbsp;
@@ -21,7 +22,10 @@ Welcome to Sunport, the first 16 blocks of **OpenPolis**, a source-available dri
   <img src="docs/screenshots/first-brew.webp" width="100%" alt="The Sol 07 accelerates up the yellow arrows, clears the ramp and lands on the road to the lighthouse.">
 </picture>
 
-*First Brew, filmed in the game with a tracking camera. [Open the full-size still](docs/screenshots/airborne.jpg).*
+**First Brew · 30-second gameplay trailer**<br>
+[Download 4K60 (345 MB)](https://github.com/nuclear718/OpenPolis/releases/download/media-first-brew-v1/OpenPolis-Sunport-4K60.mp4) · [1080p60 (66 MB)](https://github.com/nuclear718/OpenPolis/releases/download/media-first-brew-v1/OpenPolis-Sunport-preview.mp4) · [Captions, artwork and music](docs/media/README.md) · [Full-size still](docs/screenshots/airborne.jpg)
+
+*Captured in Godot with a tracking camera and slow-motion replay. The original score is “Coral Run”.*
 
 This **early single-player build** has one car, four neighbours with deliveries and 18 pedestrians in a 500 × 500 m district. Every delivery works offline. The car, streets and stories live in [editable JSON files](data), so you can try your first change before you learn GDScript.
 
