@@ -1,5 +1,5 @@
 extends RefCounted
-## World-space mapping keeps aggregate and wet patches aligned across road markings.
+## World-space mapping keeps aggregate and repair seams aligned across road markings.
 
 const SURFACE := preload("res://game/world/road.gdshader")
 const ASPHALT := {

@@ -1,5 +1,6 @@
 // A distant tower uses one box and a grid of window bays in real-world metres.
 shader_type spatial;
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 world_pos;
 varying vec3 face;
 varying vec3 stone;
@@ -30,9 +31,12 @@ void fragment() {
 	float fin = smoothstep(.41, .49, abs(fract(grid.x * .25) - .5)) * step(.73, block);
 	glass *= 1. - fin;
 	blue += .05 * step(.5, fract(grid.y * .5)) * step(.55, block);
-	ALBEDO = mix(stone, blue, glass);
-	METALLIC = glass * .27;
-	ROUGHNESS = .53 - glass * .35;
+	float rain = texture(grain, grid * vec2(.12,.019)).r;
+	float floor_band = smoothstep(.83, .98, fract(grid.y / 7.));
+	vec3 steel = stone * (.4 + .22 * rain - .18 * floor_band);
+	ALBEDO = mix(steel, blue * (.57 + .32 * rain), glass);
+	METALLIC = mix(.62, .32, glass);
+	ROUGHNESS = mix(.28, .087, glass) + .14 * rain;
 	SPECULAR = .41 + glass * .28;
-	EMISSION = vec3(1., .51, .24) * step(.93, unit) * glass * .51;
+	EMISSION = vec3(1., .51, .24) * step(.93, unit) * glass * .17;
 }

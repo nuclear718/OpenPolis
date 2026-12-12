@@ -75,7 +75,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 | --- | --- |
 | [strings.json](data/strings.json) | 介面、提示及控制說明。三語版須保留相同的格式參數 |
 | [session.json](data/session.json) | `spawn` 為地面位置，`heading_degrees` 為繞 Y 軸角度。步行速度 m/s，危險車速 km/h，撞擊速度變化 m/s，距離 m，警戒時間 s |
-| [district.json](data/district.json) | `axes` 是兩個方向共用的路網中心線，預設相隔 120 m。每個 `cell` 恰出現一次。建物沿東南、東北、西北、西南排序，`corner` 指招牌位置，`floors` 指樓層。跳台由南往北升高 |
+| [district.json](data/district.json) | `axes` 是兩個方向共用的路網中心線，預設相隔 120 m。每個 `cell` 恰出現一次。建物沿東南、東北、西北、西南排序，`corner` 指招牌位置，`floors` 指基座樓層。選填的 `tower_floors` 依同樣順序指定四個 0 到 32 的整數，填 0 或省略欄位即不加塔樓。跳台由南往北升高 |
 | [vehicle.json](data/vehicle.json) | 車重 kg，速度上限 km/h，加減速及抓地 m/s²，轉向角度 °，離地高度 m，彈簧 N/m，阻尼 N·s/m。車身幾何與輪距要一起檢查 |
 | [crowd.json](data/crowd.json) | 路人人數 `count`（0–40）、`seed`、衣物色票、步行與跑步速度（m/s）、跑步機率（0–1）、碰撞強度與三語通知 |
 | [traffic.json](data/traffic.json) | `models` 設定車身尺寸（m）、車重（kg）、加速（m/s²）與色票。`signals` 單位為秒。`routes[].vehicles` 各筆為 `[車型, 起始里程（m）, 巡航速度（km/h）]`。上限 48 輛，設 `routes: []` 可停用車流 |
@@ -95,11 +95,12 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 
 ## 光影與材質
 
-[Daylight](game/world/daylight.gd) 用同一個太陽方向控制 HDR 天空、平行光和反射。桌面預設 Forward+。高畫質開啟螢幕空間反射、間接光、體積霧和柔和陰影。F3 在本次遊戲切換畫質，暫停時更新顯示狀態並保留物理狀態。使用 `--graphics=performance` 或 Mobile 時，保留天空反射、近距離陰影與材質貼圖。
+[Daylight](game/world/daylight.gd) 用同一個太陽方向控制 HDR 天空、平行光和反射，搭配 ACES 色調映射與遠景大氣霧。桌面預設 Forward+，使用 TAA 與螢幕空間環境遮蔽。高畫質另開啟 SDFGI 全域光照、螢幕空間反射與間接光、體積霧和柔和陰影。動態車輛和行人不寫入靜態全域光照。F3 在本次遊戲切換畫質，暫停時更新顯示狀態並保留物理狀態。使用 `--graphics=performance` 或 Mobile 時，保留天空反射、近距離陰影與材質貼圖。Mobile 使用 FXAA。
 
-- [街區反射](game/world/street_reflections.gd) 在建築生成時記錄外牆包圍盒和招牌色。焦點每移動 5 公尺，選取 74 公尺內最近的 12 棟，提供給車身、車窗、輪圈、柏油與標線共同使用。變更數量時需一起更新 [shader 陣列](game/world/street_ray.gdshaderinc)。
+- [塔樓與空橋](game/world/urban_form.gd) 依街角基座位置生成。日光港有 30 座塔樓和 5 座景觀空橋，保留原有商店、行人路徑與跳台的碰撞設定。空橋兩側的指標和街角直招共用街區名稱，按 L 同步切換語言。
+- [街區反射](game/world/street_reflections.gd) 在建築生成時記錄外牆包圍盒、基座高度和招牌色。每棟塔樓與基座共用一個包圍盒。焦點每移動 5 公尺，選取 74 公尺內最近的 12 棟，提供給車身、車窗、輪圈、街邊玻璃、柏油與標線共同使用。變更數量時需一起更新 [shader 陣列](game/world/street_ray.gdshaderinc)。
 - 著色器沿反射方向求最近交點，以樓層和窗格近似鏡頭外的立面。落空時沿用天空。這條路徑只算一次反射，沒有逐三角形追蹤或多次反彈。螢幕空間效果在遮擋和畫面邊緣仍會受限。
-- [道路](game/world/road.gdshader) 使用世界座標，讓積水、磨耗和輪跡跨過標線。車漆的金屬度、粗糙度與透明保護層存於頂點 UV 通道。燈殼自發光、煞車燈投光與底盤接觸陰影跟隨車輛，不改變碰撞體。
+- [道路](game/world/road.gdshader) 使用世界座標，讓柏油補縫、磨耗和輪跡跨過標線。骨材、封層與輪跡共同控制路面的粗糙度。車漆的金屬度、粗糙度與透明保護層存於頂點 UV 通道。燈殼自發光、煞車燈投光與底盤接觸陰影跟隨車輛，不改變碰撞體。
 - [輪圈](game/vehicle/wheels.gd) 以局部 +X 為外側，四輪共用網格和[金屬著色器](game/vehicle/alloy.gdshader)。轉向與懸吊作用於輪心，輪圈和碟盤一起轉動，卡鉗固定在輪心支架上。遠景使用簡化索引，保留胎徑和輪輻輪廓。
 - 建物以街區為單位合批。地圖標記的十間商店有實體室內空間，其餘店面以視差模擬內部陳列。外海船隻、山脊和天際線在原有通行範圍之外。
 

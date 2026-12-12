@@ -67,6 +67,7 @@ func _ready() -> void:
 	if daylight.can_switch:
 		var surfaces := car.reflective_surfaces().duplicate()
 		surfaces.append_array(district.road_surfaces)
+		surfaces.append_array(district.pane_surfaces)
 		surfaces.append_array(traffic.surfaces)
 		district.reflections.attach(surfaces, daylight.SUN)
 	car.impact.connect(func(strength: float): _crash = maxf(_crash, strength))
@@ -96,6 +97,13 @@ func _ready() -> void:
 	for store in district.shops:
 		if store.profile.id == "garage":
 			garage.setup(store, car)
+	if daylight.can_switch:
+		# Moving objects receive SDFGI without leaving a silhouette in its static field.
+		for actor: Node in [car, traffic, player, crowd, garage.owner] + people.values():
+			if not actor:
+				continue
+			for mesh: GeometryInstance3D in actor.find_children("*", "GeometryInstance3D", true, false):
+				mesh.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 	add_child(sound)
 	get_tree().auto_accept_quit = false
 	var overlay := CanvasLayer.new()

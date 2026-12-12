@@ -4,9 +4,9 @@ Press **L** or click the language name at the top right. It works while driving,
 
 | Language | Code | In-game preview |
 | --- | --- | --- |
-| English (first launch) | `en` | [Sunport](screenshots/drive.png) |
-| 繁體中文 (Traditional Chinese) | `zh_TW` | [日光港](screenshots/drive-zh-TW.png) |
-| 日本語 (Japanese) | `ja` | [サンポート](screenshots/drive-ja.png) |
+| English (first launch) | `en` | [Sunport](screenshots/daylight-en.jpg) |
+| 繁體中文 (Traditional Chinese) | `zh_TW` | [日光港](screenshots/daylight-zh-TW.jpg) |
+| 日本語 (Japanese) | `ja` | [サンポート](screenshots/daylight-ja.jpg) |
 
 The game saves your choice in Godot's `user://language.cfg`. To test a language without changing that file, pass a session override after the double dash. Changes made with **L** during that session also stay temporary.
 

@@ -12,6 +12,10 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_check(Content.validate(data).is_empty(), "shipped content")
+	var low_rise := data.duplicate(true)
+	for block in low_rise.district.blocks:
+		block.erase("tower_floors")
+	_check(Content.validate(low_rise).is_empty(), "original districts without towers still load")
 	for file in Content.FILES:
 		var incomplete := data.duplicate()
 		incomplete.erase(file)
@@ -22,6 +26,8 @@ func _initialize() -> void:
 	_reject(data, ["district", "axes", 4], 250, "axes")
 	_reject(data, ["district", "blocks", 3, "cell"], [0, 0], "blocks[3].cell")
 	_reject(data, ["district", "blocks", 0, "floors"], [2, 3.5, 2, 1], "blocks[0].floors")
+	_reject(data, ["district", "blocks", 0, "tower_floors"], [2, 10], "blocks[0].tower_floors")
+	_reject(data, ["district", "blocks", 0, "tower_floors"], [0, 33, 5, 14], "blocks[0].tower_floors")
 	_reject(data, ["district", "blocks", 0, "corner"], 4, "blocks[0].corner")
 	_reject(data, ["district", "blocks", 1, "wall"], "#k7k7k7", "blocks[1].wall")
 	_reject(data, ["district", "blocks", 1, "sign", "zh_TW"], " ", "blocks[1].sign.zh_TW")

@@ -36,10 +36,17 @@ vec4 exterior_ray(vec3 origin, vec3 ray, float blur) {
 	float pane = smoothstep(.11,.19,row) * (1. - smoothstep(.75,.83,row));
 	pane *= smoothstep(.035,.12,abs(fract(side / 2.6) - .5));
 	float light = max(0., dot(face, sun_direction));
-	vec3 illumination = vec3(.28,.35,.46) + vec3(2.9,1.88,1.04) * light;
-	vec3 tint = vec3(.65,.62,.59) * illumination;
+	vec3 illumination = vec3(.28,.35,.46) + vec3(2.81,2.47,2.08) * light;
+	vec3 tint = vec3(.42,.43,.43) * illumination;
 	tint = mix(tint, vec3(.048,.097,.16) * (1. + light), pane);
-	if (p.y < 4.8) {
+	if (fascia[hit].w > 0. && p.y > fascia[hit].w) {
+		float rise = p.y - fascia[hit].w - 3.1;
+		float level = fract(rise / 3.6);
+		float trim = 1. - smoothstep(.04,.113, min(level, 1. - level));
+		trim = max(trim, smoothstep(.46, .49, abs(fract(side / 1.68) - .5)));
+		vec3 glass = mix(vec3(.048,.083,.114), vec3(.19,.34,.48), smoothstep(.0,.65,ray.y));
+		tint = rise < 0. ? vec3(.054,.075,.086) : mix(glass, vec3(.325,.34,.36) * illumination, trim);
+	} else if (p.y < 4.8) {
 		tint = p.y > 3.3 ? fascia[hit].rgb * illumination : vec3(.073,.09,.12);
 		tint += vec3(2.,1.55,.97) * (1. - smoothstep(.0,.085,abs(3.3 - p.y)));
 	}

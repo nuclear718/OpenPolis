@@ -5,13 +5,13 @@ extends RefCounted
 const Lens := preload("res://game/core/garage_camera.gd")
 const WIDTH := Lens.PANEL_WIDTH
 const HEIGHT := 636.
-const INK := Color("0d1922f5")
+const INK := Color("0c1923f8")
 const TILE := Color("1b2b36")
-const WHITE := Color("f2f6f7")
-const GRAY := Color("acbec7")
+const WHITE := Color("f4f6f4")
+const GRAY := Color("bfd1d7")
 const LINE := Color("33444e")
-const MINT := Color("5fe1cf")
-const AMBER := Color("ffbf66")
+const MINT := Color("72ecda")
+const AMBER := Color("ffc272")
 
 var _ui
 var _part := 0
@@ -61,7 +61,7 @@ func _tab(i: int) -> Rect2:
 	return Rect2(start + i*width, _ui.size.y-93, width-4, 58)
 
 
-func _box(r: Rect2, color: Color, radius := 7) -> void:
+func _box(r: Rect2, color: Color, radius := 4) -> void:
 	_ui._panel(r.position.x, r.position.y, r.size.x, r.size.y, color, radius)
 
 
@@ -77,7 +77,7 @@ func _button(r: Rect2, text: String, bright := false, enabled := true) -> void:
 		ink = GRAY.darkened(.16)
 	elif _hot(r):
 		fill = fill.lightened(.13)
-	_box(r, fill)
+	_ui._plate(r, fill, 7.)
 	_ui._center(r.get_center() + Vector2(0,6), text, 17, ink)
 
 
@@ -85,7 +85,7 @@ func draw(shop: Dictionary) -> void:
 	var o := _origin()
 	var info: Dictionary = shop.garage
 	var owner: bool = info.view == Lens.Shot.OWNER
-	_box(Rect2(o,Vector2(WIDTH, HEIGHT)), INK, 15)
+	_ui._plate(Rect2(o,Vector2(WIDTH, HEIGHT)), INK, 16.)
 	# Slanted racing stripes echo the paint scheme of the Sol.
 	for i in 3:
 		var stripe := o + Vector2(24 + i*11, 53)
@@ -112,13 +112,13 @@ func _views(info: Dictionary) -> void:
 	var help := _line("garage.controls")
 	var width: float = _ui._font.get_string_size(help, 0, -1, 16).x+36.
 	var center := Vector2(_origin().x*.5, o.y-26)
-	_box(Rect2(center-Vector2(width*.5, 18), Vector2(width,36)), Color("0a171edb"))
+	_ui._plate(Rect2(center-Vector2(width*.5, 18), Vector2(width,36)))
 	_ui._center(center+Vector2(0,6), help, 16, WHITE)
 	for i in Lens.COUNT:
 		var r := _tab(i)
 		var active: bool = info.view == i
 		var enabled: bool = info.parked or i >= Lens.Shot.BAY
-		_box(r, MINT if active else (TILE if enabled and _hot(r) else INK))
+		_ui._plate(r, MINT if active else (TILE if enabled and _hot(r) else INK), 7.)
 		var ink := INK if active else (WHITE if enabled else Color("6b7c83"))
 		var p := r.get_center()
 		_ui._center(p+Vector2(0,-5), "0%d" % (i+1), 19, ink if active or not enabled else MINT, _ui.DISPLAY)

@@ -1,6 +1,7 @@
 // Intersect the view ray with a room behind each opaque pane. Local XY is
 // the shopfront, Z is depth. All panes in one block share a single draw.
 shader_type spatial;
+#include "res://game/world/street_ray.gdshaderinc"
 
 uniform bool retail = false;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -41,11 +42,11 @@ void fragment() {
 	vec3 dir = ray / vec3(size_m, depth);
 	vec3 signs = step(vec3(.0), dir);
 	vec3 origin = vec3(uv, 0.);
-	vec3 t = (signs - origin) / (dir + vec3(.00001));
+	vec3 t = abs(signs - origin) / max(abs(dir), vec3(.00001));
 	float d = min(t.x, min(t.y, t.z));
 	vec3 room = origin + dir * d;
 	vec2 wall = t.x < t.z ? vec2(room.z, room.y) : room.xy;
-	float warm = retail ? .43 + .46 * seed : smoothstep(.67, .75, seed);
+	float warm = retail ? .38 + .41 * seed : smoothstep(.78, .85, seed);
 	float px = max(.004, min(.1, fwidth(uv.x) + fwidth(uv.y)));
 	float ceiling = step(.999, room.y);
 	float floor_plane = 1. - step(.001, room.y);
@@ -61,17 +62,26 @@ void fragment() {
 		vec3 hue = mix(vec3(.018, .19, .14), vec3(.49, .095, .03), product);
 		hue = mix(hue, vec3(.79, .57, .32), step(.59, hash(floor(rack * .5))));
 		float rows = step(.2, wall.y) * (1. - step(.8, wall.y));
-		float h = .1 + .27 * product;
-		float item = rect(shelf, vec2(.5, .07 + h), vec2(.36, h), .08);
-		backdrop *= 1. - rows * .78;
-		backdrop += rows * item * hue * .44;
-		fixtures = rows * (1. - smoothstep(.045, .085 + px, shelf.y)) * .27;
+		float h = .18 + .22 * product;
+		float bottle = step(.43, hash(floor(rack) + 32.));
+		float level = (shelf.y - .07) / (2. * h);
+		float body = .36 - bottle * .23 * smoothstep(.68, .82, level);
+		float item = rect(shelf, vec2(.5, .07 + h), vec2(body, h), .058 + px * 3.);
+		float label = rect(vec2(shelf.x, level), vec2(.5, .41), vec2(.32, .145), .047);
+		vec3 packaging = mix(hue, vec3(.74,.61,.40), label * .84);
+		packaging *= .94 - abs(shelf.x - .43) * (.45 + .86 * bottle);
+		packaging += .21 * bottle * (1. - smoothstep(.016, .08, abs(shelf.x - .36)));
+		packaging = mix(packaging, vec3(.16,.09,.03), step(.91, level));
+		backdrop *= 1. - rows * .82;
+		backdrop += rows * item * packaging * .34;
+		fixtures = rows * (1. - smoothstep(.034, .06 + px, shelf.y)) * .19;
 	} else if (retail && style < .5) {
 		// Timber slats, a marble service desk and pendant.
 		float timber = .62 + .26 * sin(wall.x * 119.);
 		backdrop *= vec3(.8, .54, .38) * timber;
 		float counter = 1. - smoothstep(.32, .33 + px, wall.y);
-		backdrop = mix(backdrop, vec3(.049, .056, .066), counter);
+		float veins = texture(grain, wall * vec2(.54,.16) + seed).r;
+		backdrop = mix(backdrop, vec3(.049, .056, .066) * (.22 + veins), counter);
 		fixtures = rect(wall, vec2(.5, .34), vec2(.5, .009), px) * .55;
 		float pos = .23 + seed * .52;
 		backdrop *= 1. - .86 * rect(wall, vec2(pos, .89), vec2(.004, .2), px);
@@ -100,13 +110,28 @@ void fragment() {
 	if (style > .75 && seed < .61 && uv.y > 1. - blinds) {
 		backdrop = vec3(.085, .086, .082) * (.9 + .2 * sin(uv.y * 172.));
 	}
-	float sheen = smoothstep(.0, .36, normalize(ray).z);
-	float warp = sin(position_ws.x * 2. + position_ws.y * .7 + position_ws.z * .8);
-	float runoff = texture(grain, uv * vec2(.69, .145)).r;
-	NORMAL_MAP = vec3(.5 + .012 * warp, .5 + .008 * cos(uv.y * 6.28), 1.);
-	ALBEDO = pane * vec3(.21, .24, .27) * sill;
-	EMISSION = (backdrop + amber * warm * (ceiling * spot * 2.8 + fixtures)) * sill * (.12 + .88 * sheen);
-	ROUGHNESS = .062 + seed * .057 + runoff * .064;
-	METALLIC = .35;
-	SPECULAR = .91;
+	// Laminated shop glass is clearer than the solar-control office glazing.
+	// A shallow bow within each panel breaks up straight reflected lines.
+	float sheen = smoothstep(.0, .86, normalize(ray).z);
+	vec2 bow = sin(TAU * uv) * (.003 + .006 * seed);
+	float runoff = texture(grain, uv * vec2(.85, .12) + seed).r;
+	NORMAL = normalize(NORMAL + bow.x * TANGENT - bow.y * BINORMAL);
+	ALBEDO = pane * (retail ? .072 : .13) * sill;
+	EMISSION = (backdrop + amber * warm * (ceiling * spot * 1.74 + fixtures))
+		* sill * (.07 + .93 * sheen) * (retail ? .84 : .36);
+	ROUGHNESS = .055 + seed * .036 + .092 * runoff + .12 * (1. - sill);
+	SPECULAR = retail ? .77 : .95;
+	AO = .58 + .42 * sill;
+	// The panel sits in front of the shell, so the outward ray cannot hit
+	// the building it belongs to. Outside the budget, fall back to the sky.
+	if (building_count > 0 && -VERTEX.z < 54.) {
+		vec3 reflected = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+		vec4 street = exterior_ray(position_ws, reflected, ROUGHNESS);
+		// Reserve the traced share before SDFGI resolves the rougher probe.
+		float share = .64 * street.a * (1. - smoothstep(36., 54., -VERTEX.z));
+		float edge = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 5.);
+		float fresnel = mix(.16 * SPECULAR * SPECULAR, 1., edge);
+		AO *= 1. - share;
+		EMISSION += street.rgb * fresnel * share;
+	}
 }

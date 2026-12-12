@@ -1,5 +1,5 @@
 extends RefCounted
-## A compact reflection scene shared by the vehicle and wet pavement. The GPU traces
+## A compact reflection scene shared by vehicles, glazing and asphalt. The GPU traces
 ## nearby building envelopes, including geometry behind the camera.
 
 const LIMIT := 12 # Keep in sync with street_ray.gdshaderinc.
@@ -12,10 +12,13 @@ var _origin := Vector3.INF
 var _surfaces: Array[ShaderMaterial] = []
 
 
-func add(box: AABB, accent: Color) -> void:
-	boxes.append(box)
+# The fourth channel stores the podium height when it carries a tower.
+# Keep one ray candidate per address, regardless of its number of storeys.
+func add(box: AABB, accent: Color, extension := 0.) -> void:
 	var tint := accent.srgb_to_linear()
-	_colors.append(Vector4(tint.r, tint.g, tint.b, 0.0))
+	_colors.append(Vector4(tint.r, tint.g, tint.b, box.size.y if extension > 0. else 0.))
+	box.size.y += extension
+	boxes.append(box)
 
 
 func attach(surfaces: Array[ShaderMaterial], sun: Vector3) -> void:

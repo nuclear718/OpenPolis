@@ -1,7 +1,27 @@
 [
   {
     "files": [
-      "data/district.json",
+      "docs/screenshots/skywalk.jpg",
+      "docs/screenshots/daylight-en.jpg",
+      "docs/screenshots/daylight-zh-TW.jpg",
+      "docs/screenshots/daylight-ja.jpg"
+    ],
+    "author": "OpenPolis contributors",
+    "license": "LicenseRef-OpenPolis-Assets",
+    "source": "Sunport streets and localised driving HUD rendered in Godot 4.6.3 Forward+.",
+    "changes": "In-engine captures of the AI-assisted daylight redesign. Earlier assets and third-party inputs retain their original licences.",
+    "notice": "LICENSE-ASSETS"
+  },
+  {
+    "files": ["data/district.json"],
+    "author": "OpenPolis contributors",
+    "license": "LicenseRef-OpenPolis-Assets",
+    "source": "The original CC0 Sunport street grid, podiums, names and palettes are recorded in licenses/legacy-assets.json.",
+    "changes": "AI-assisted layout of the tower storeys above the existing street blocks. Only eligible additions are covered.",
+    "notice": "LICENSE-ASSETS"
+  },
+  {
+    "files": [
       "data/session.json",
       "data/vehicle.json",
       "data/npcs.json",

@@ -11,6 +11,8 @@ const CREAM := Color("fff1ce")
 const INK := Color("1d3442")
 const OAK := Color("b77040")
 const BRASS := Color("eca548")
+const CANOPY := Color("46505a")
+const BRONZE := Color("b48a60")
 const GLASS := Color("b5f7ff")
 const FACE := Basis(Vector3.RIGHT, PI / 2)
 
@@ -49,12 +51,13 @@ func setup(profile: Dictionary, accent: Color, kit: Kit = null) -> void:
 
 	# Group each removable part into batches once. Hits only switch visibility
 	# and move the sign, never rebuild meshes in the physics tick.
+	_g.removable = true
 	_fascia = _batch("Sign")
-	_g.box(Vector3.ZERO, Vector3(13.96, 1.38, .42), _paint.darkened(.21))
+	_g.box(Vector3.ZERO, Vector3(13.96, 1.38, .42), _paint.darkened(.31))
 	for y: float in [-.60, .60]:
-		_g.stamp("trim", Vector3(0, y, .22), Vector3(13.82, .042, .04), BRASS)
+		_g.stamp("aluminum", Vector3(0, y, .22), Vector3(13.82, .042, .04), BRONZE)
 	for s: float in [-1., 1.]:
-		_emblem(Vector3(5.7*s, 0, .25), .78)
+		emblem(_g, Vector3(5.7*s, 0, .25), .78)
 		_g.box(Vector3(4.74*s, 0, .23), Vector3(.028, .86, .025), CREAM)
 	_g.signboard(profile.name, Vector3(0, 0, .244), Vector2(8.9, .84))
 	_sign = _g.signs[0]
@@ -158,7 +161,7 @@ func _room() -> void:
 				var drawer := at + Vector3(-.634*side, (k-1)*.27, 0)
 				_g.box(drawer, Vector3(.03, .24, 2.62), _paint)
 				_g.stamp("trim", drawer - Vector3.RIGHT*.035*side, Vector3(.043, .043, .88), BRASS)
-	_emblem(Vector3(0, 2.33, -11.76), 1.58)
+	emblem(_g, Vector3(0, 2.33, -11.76), 1.58)
 
 
 func _service_wall(side: float) -> void:
@@ -196,7 +199,7 @@ func _counter() -> void:
 	_g.box(center + Vector3.UP*.52, Vector3(7.76, .105, 1.19), Venues.DARK if _kind == "bar" else CREAM)
 	for s: float in [-1., 1.]:
 		_g.box(center + Vector3(2.09*s, 0, .62), Vector3(2.86, .046, .03), BRASS)
-	_emblem(center + Vector3.BACK*.635, .61)
+	emblem(_g, center + Vector3.BACK*.635, .61)
 	# A contactless reader angled towards the customer.
 	_g.box(Vector3(0, 1.19, -9.55), Vector3(.13, .24, .13), INK)
 	var tilt := Basis(Vector3.RIGHT, -.32)
@@ -209,43 +212,45 @@ func _counter() -> void:
 		_g.stamp("detail", row + Vector3.RIGHT*.24, Vector3(.056, .046, .01), BRASS, tilt)
 
 
-func _emblem(p: Vector3, scale_factor: float) -> void:
-	var previous := _g.frame
-	_g.frame = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale_factor), p)
-	_g.stamp("pole", Vector3.ZERO, Vector3(1.26, .09, 1.26), BRASS, FACE)
-	_g.stamp("pole", Vector3.BACK*.052, Vector3(1.17, .05, 1.17), INK, FACE)
+## The exterior direction panels reuse the same brand as the fascia and counter.
+func emblem(kit: Kit, p: Vector3, scale_factor: float) -> void:
+	var previous := kit.frame
+	kit.frame = previous * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale_factor), p)
+	kit.stamp("pole", Vector3.ZERO, Vector3(1.26, .09, 1.26), BRASS, FACE)
+	kit.stamp("pole", Vector3.BACK*.052, Vector3(1.17, .05, 1.17), INK, FACE)
 	match _kind:
 		"cafe":
-			_g.stamp("pole", Vector3(.25, -.014, .093), Vector3(.29, .05, .29), CREAM, FACE)
-			_g.stamp("pole", Vector3(.25, -.014, .127), Vector3(.17, .03, .17), INK, FACE)
-			_g.box(Vector3(-.045, -.04, .14), Vector3(.56, .37, .04), CREAM)
-			_g.box(Vector3(0, -.30, .10), Vector3(.75, .047, .045), BRASS)
+			kit.stamp("pole", Vector3(.25, -.014, .093), Vector3(.29, .05, .29), CREAM, FACE)
+			kit.stamp("pole", Vector3(.25, -.014, .127), Vector3(.17, .03, .17), INK, FACE)
+			kit.box(Vector3(-.045, -.04, .14), Vector3(.56, .37, .04), CREAM)
+			kit.box(Vector3(0, -.30, .10), Vector3(.75, .047, .045), BRASS)
 			for i in 3:
-				_g.box(Vector3(-.18+i*.14, .29, .10), Vector3(.044, .16, .03), CREAM, Basis(Vector3.BACK, -.25))
+				kit.box(Vector3(-.18+i*.14, .29, .10), Vector3(.044, .16, .03), CREAM, Basis(Vector3.BACK, -.25))
 		"market":
 			for x: float in [-.11, .11]:
-				_g.stamp("pole", Vector3(x, -.08, .10), Vector3(.54, .045, .54), Color("f57839"), FACE)
-			_g.box(Vector3(.09, .29, .12), Vector3(.26, .11, .04), Color("93cf61"), Basis(Vector3.BACK, .44))
+				kit.stamp("pole", Vector3(x, -.08, .10), Vector3(.54, .045, .54), Color("f57839"), FACE)
+			kit.box(Vector3(.09, .29, .12), Vector3(.26, .11, .04), Color("93cf61"), Basis(Vector3.BACK, .44))
 		"workshop":
-			_g.stamp("pole", Vector3.BACK*.11, Vector3(.89, .07, .89), CREAM, FACE)
-			_g.stamp("pole", Vector3.BACK*.16, Vector3(.77, .05, .77), INK, FACE)
+			kit.stamp("pole", Vector3.BACK*.11, Vector3(.89, .07, .89), CREAM, FACE)
+			kit.stamp("pole", Vector3.BACK*.16, Vector3(.77, .05, .77), INK, FACE)
 			for i in 5:
 				var turn := Basis(Vector3.BACK, TAU * i / 5)
-				_g.box(Vector3.BACK*.20 + turn.y*.19, Vector3(.097, .42, .032), CREAM, turn)
-			_g.stamp("pole", Vector3.BACK*.24, Vector3(.19, .03, .19), BRASS, FACE)
+				kit.box(Vector3.BACK*.20 + turn.y*.19, Vector3(.097, .42, .032), CREAM, turn)
+			kit.stamp("pole", Vector3.BACK*.24, Vector3(.19, .03, .19), BRASS, FACE)
 		"garage", "bar":
-			Venues.emblem(_g, _kind == "garage")
+			Venues.emblem(kit, _kind == "garage")
 		_:
-			Goods.emblem(_g, _kind)
-	_g.frame = previous
+			Goods.emblem(kit, _kind)
+	kit.frame = previous
 
 
 func _glazing() -> void:
 	var material := StandardMaterial3D.new()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = Color(.32, .71, .79, .23)
-	material.roughness = .09
+	material.albedo_color = Color(.37, .47, .53, .17)
+	material.roughness = .076
+	material.metallic_specular = .81
 	var pane := QuadMesh.new()
 	pane.material = material
 	var width := 6.8 - door_half
@@ -281,14 +286,18 @@ func _canopy() -> void:
 			elif absf(x) > door_half:
 				_g.box(Vector3(x, 3.23, 1.38), Vector3(.139, .277, .05), BRASS, Basis(Vector3.BACK, -signf(x)*.55))
 		return
-	for i in 28:
-		var x := (i - 13.5)*.49
-		var tint := _paint if i%2 == 0 else CREAM
-		if _kind == "workshop":
-			tint = INK if i%2 == 0 else _paint
-		_g.box(Vector3(x, 3.16, .73), Vector3(.489, .07, 1.44), tint, Basis(Vector3.RIGHT, .21))
-		_g.box(Vector3(x, 2.93, 1.425), Vector3(.489, .21, .051), tint)
-	_g.stamp("aluminum", Vector3(0, 3, 1.36), Vector3(13.83, .071, .066), INK)
+	# Folded canopy modules slope down towards a brass gutter. They belong
+	# to the removable assembly, including its recessed downlights.
+	var slope := Basis(Vector3.RIGHT, .16)
+	for i in 14:
+		var x := (i - 6.5) * .98
+		_g.stamp("aluminum", Vector3(x, 3.16, .73), Vector3(.963, .13, 1.44), CANOPY, slope)
+		_g.stamp("trim", Vector3(x - .48, 3.08, .73), Vector3(.055, .083, 1.44), BRONZE, slope)
+		if i % 2:
+			_g.stamp("fixture", Vector3(x, 3.03, 1.), Vector3(.33, .034, .084), CREAM, slope)
+	_g.stamp("aluminum", Vector3(0, 3.02, 1.435), Vector3(13.83, .206, .083), CANOPY)
+	_g.stamp("aluminum", Vector3(0, 3.09, 1.48), Vector3(13.81, .045, .036), BRONZE)
+	_g.box(Vector3(0, 3, 1.48), Vector3(3.36, .101, .034), _paint)
 
 
 func _lamps(z: float) -> void:
@@ -472,11 +481,12 @@ func _damage_layers() -> void:
 
 	_wreckage = _batch("TornCanopy")
 	for side: float in [-1., 1.]:
-		var stripe := INK if _kind in ["workshop", "garage", "bar"] else CREAM
+		var broken_panel := INK if _kind in ["garage", "bar"] else CANOPY
 		for j in 8:
 			var tilt := Basis(Vector3.BACK, side * rng.randf_range(.15, .73))
 			var pos := Vector3(side * (3.9+.35*j), .38 + .11*j, .1)
-			_g.box(pos, Vector3(.53, .10, 1.42), _paint if j%2 else stripe, tilt * Basis(Vector3.RIGHT, .45))
+			_g.stamp("aluminum", pos, Vector3(.53, .10, 1.42),
+				BRONZE if j % 4 == 0 else broken_panel, tilt * Basis(Vector3.RIGHT, .45))
 		_g.stamp("aluminum", Vector3(4.33*side, .62, .54), Vector3(4.61, .08, .09), INK, Basis(Vector3.BACK, .26*side))
 		_g.stamp("aluminum", Vector3(6.63*side, .62, .49), Vector3(.09, 1.3, .09), INK, Basis(Vector3.BACK, .21*side))
 	_g.finish()

@@ -79,11 +79,21 @@ func _check_signs(district: District, config: Dictionary) -> void:
 			expected.append(shop.name[code])
 		for block in config.blocks:
 			var site := Vector3i(block.cell[0], block.cell[1], block.corner)
+			if block.style != "hotel":
+				expected.append(block.sign[code])
 			for face in 2:
 				if face != 0 or not tenants.has(site):
 					expected.append(block.sign[code])
 				if block.style == "hotel" and block.floors[int(block.corner)] >= 5:
 					expected.append(config.hotel_sign[code])
+		# Both directions along each street see the two connected destinations.
+		var signs := {}
+		for block in config.blocks:
+			signs[Vector2i(block.cell[0], block.cell[1])] = block.sign[code]
+		for link in [[1,0,1,1], [2,0,2,1], [0,1,0,2], [1,1,2,1], [2,1,3,1]]:
+			for side in 2:
+				expected.append(signs[Vector2i(link[0], link[1])])
+				expected.append(signs[Vector2i(link[2], link[3])])
 		var actual: Array[String] = []
 		var readable := true
 		for board: Label3D in boards:

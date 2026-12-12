@@ -5,6 +5,11 @@ extends RefCounted
 const Road := preload("res://game/world/road_material.gd")
 const Coastal := preload("res://game/world/coastal_meshes.gd")
 const LEAF_RANGE := 143.0
+const LEAF_LOD := {"blades": "distant_leaves", "canopy": "distant_canopy"}
+const NO_SHADOW := ["trim", "detail", "fixture", "neon", "signal", "flax", "pane", "shop",
+	"sea", "paint", "ironwork", "towers", "distant_leaves", "distant_canopy"]
+const GI_STATIC := ["wall", "box", "sidewalk", "aluminum", "pane", "shop", "curtain",
+	"cladding", "office", "chamfer"]
 const Language := preload("res://game/core/language.gd")
 
 
@@ -12,27 +17,35 @@ class Signboard extends Label3D:
 	var captions: Dictionary
 	var bounds: Vector2
 	var vertical: bool
+	var mount: Basis
 
 	func localize(code: String, typeface: Font) -> void:
 		var caption := Language.pick(captions, code)
 		font = typeface
-		text = "\n".join(caption.split("")) if vertical else caption
+		# Turn a long Latin wordmark as a unit. CJK glyphs stack upright.
+		var rotate_title := vertical and code == "en" and caption.length() > 5
+		basis = mount * Basis(Vector3.BACK, -PI*.5) if rotate_title else mount
+		text = "\n".join(caption.split("")) if vertical and not rotate_title else caption
 		# Fit the actual glyphs, including the space between lines on upright signs.
 		var extent := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
 		var rows := text.count("\n") + 1
 		var height := font_size + (rows - 1) * font.get_height(font_size)
-		pixel_size = minf(bounds.x / maxf(extent.x, 1), bounds.y / height)
+		var available := Vector2(bounds.y, bounds.x) if rotate_title else bounds
+		pixel_size = minf(available.x / maxf(extent.x, 1), available.y / height)
 
 
 var frame := Transform3D.IDENTITY
 var signs: Array[Signboard] = []
+var panes: Array[ShaderMaterial] = []
 var lenses := ShaderMaterial.new()
 var _root: Node3D
 var _body: StaticBody3D
+var removable := false
 var _meshes: Dictionary
 var _transforms: Dictionary
 var _colors: Dictionary
-var _distance := {"trim": 140.0, "detail": 135.0, "flax": 136.0, "fixture": 190.0, "blades": LEAF_RANGE}
+var _distance := {"trim": 140.0, "detail": 135.0, "flax": 136.0, "fixture": 190.0,
+	"blades": LEAF_RANGE, "canopy": LEAF_RANGE}
 var _grain: ImageTexture
 
 
@@ -75,6 +88,7 @@ func _init(root: Node3D, source = null) -> void:
 	var windows := _shader(preload("res://game/world/storefront.gdshader"))
 	var shop := _shader(preload("res://game/world/storefront.gdshader"))
 	shop.set_shader_parameter("retail", true)
+	panes.assign([windows, shop])
 	var greenery := _shader(preload("res://game/world/palms.gdshader"))
 	var bark := _shader(preload("res://game/world/palms.gdshader"))
 	bark.set_shader_parameter("trunk", true)
@@ -86,12 +100,12 @@ func _init(root: Node3D, source = null) -> void:
 	var strip := _surface(0.27, 0.08)
 	strip.emission_enabled = true
 	strip.emission = Color("ffe2b5")
-	strip.emission_energy_multiplier = 2.25
+	strip.emission_energy_multiplier = 1.35
 	var neon := _surface(.42, .08)
 	neon.emission_enabled = true
 	neon.emission = Color.WHITE
 	neon.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	neon.emission_energy_multiplier = 4.2
+	neon.emission_energy_multiplier = 2.15
 	lenses.shader = preload("res://game/world/signal.gdshader")
 	_add("wall", BoxMesh.new(), plaster)
 	_add("pane", QuadMesh.new(), windows)
@@ -114,6 +128,12 @@ func _init(root: Node3D, source = null) -> void:
 	_add("distant_leaves", Coastal.frond_lod(), greenery)
 	_add("towers", BoxMesh.new(), _shader(preload("res://game/world/skyline.gdshader")))
 	_add("trunk", Coastal.trunk(), bark)
+	_add("bough", Coastal.bough(), bark)
+	_add("luminaire", Coastal.luminaire(), steel)
+	var canopy := _shader(preload("res://game/world/canopy.gdshader"))
+	canopy.set_shader_parameter("spray", Coastal.spray())
+	_add("canopy", Coastal.canopy(), canopy)
+	_add("distant_canopy", Coastal.canopy(true), canopy)
 	_add("flax", Coastal.flax(), greenery)
 	_add("sea", BoxMesh.new(), _shader(preload("res://game/world/littoral.gdshader")))
 	_add("sidewalk", BoxMesh.new(), Road.create("sidewalk", _grain))
@@ -168,11 +188,17 @@ func finish() -> void:
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = batch
 		node.name = key
-		node.visibility_range_end = _distance.get(key, 0.0)
-		if key == "distant_leaves":
+		# Roads and bridges share one batch across multiple blocks. A distance
+		# measured from the entire grid's centre would hide nearby lamps.
+		if _body.name not in ["Boulevards", "Skywalks"]:
+			node.visibility_range_end = _distance.get(key, 0.0)
+		if key in ["distant_leaves", "distant_canopy"]:
 			node.visibility_range_begin = LEAF_RANGE
-		if key in ["trim","detail","fixture","neon","signal","flax","pane","shop","sea","paint","towers","distant_leaves"]:
+		if key in NO_SHADOW:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Thin trim and animated vegetation should not occlude whole GI cells.
+		if removable or key not in GI_STATIC:
+			node.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 		_body.add_child(node)
 		_transforms[key].clear()
 		_colors[key].clear()
@@ -196,9 +222,9 @@ func stamp(kind: String, p: Vector3, size: Vector3, tint: Color, basis := Basis.
 		size.y *= 0.5
 	_transforms[kind].append(frame * Transform3D(basis.scaled_local(size), p))
 	_colors[kind].append(tint)
-	if kind == "blades":
-		_transforms.distant_leaves.append(_transforms.blades.back())
-		_colors.distant_leaves.append(tint)
+	if LEAF_LOD.has(kind):
+		_transforms[LEAF_LOD[kind]].append(_transforms[kind].back())
+		_colors[LEAF_LOD[kind]].append(tint)
 
 
 func solid(p: Vector3, size: Vector3, tint: Color) -> void:
@@ -211,6 +237,7 @@ func solid(p: Vector3, size: Vector3, tint: Color) -> void:
 func roads(width: float, axes: Array) -> Array[ShaderMaterial]:
 	var markings := Road.create("paint", _grain, axes)
 	_add("paint", BoxMesh.new(), markings)
+	_add("ironwork", QuadMesh.new(), _shader(preload("res://game/world/ironwork.gdshader")))
 	var surface := Road.create("asphalt", _grain, axes)
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(width, 1, width)
@@ -238,9 +265,11 @@ func signboard(captions: Dictionary, p: Vector3, bounds: Vector2, vertical := fa
 	label.bounds = bounds
 	label.vertical = vertical
 	label.font_size = 88
+	label.gi_mode = GeometryInstance3D.GI_MODE_DYNAMIC
 	label.outline_size = 0
 	label.modulate = Color("#fff8df")
 	label.transform = frame.translated_local(p)
+	label.mount = frame.basis
 	label.visibility_range_end = 150.0
 	_body.add_child(label)
 	signs.append(label)

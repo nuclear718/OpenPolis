@@ -11,14 +11,18 @@ signal garage_orbit(delta: Vector2, steps: float)
 
 const Language := preload("res://game/core/language.gd")
 const DISPLAY := preload("res://assets/fonts/BarlowCondensed-BoldItalic.ttf")
-const NAVY := Color("0b202dec")
-const SNOW := Color("f9f7ef")
-const SEA := Color("6befe2")
-const GOLD := Color("ffcc50")
-const RED := Color("ff785a")
-const FAINT := Color("aecad1")
-const SHADOW := Color("00172366")
-const SHOP := Color("ffc39a")
+const NAVY := Color("0b1821e8")
+const GLASS := Color("0a1821da")
+const SNOW := Color("f4f6f4")
+const SEA := Color("72ecda")
+const GOLD := Color("ffc272")
+const RED := Color("ff8065")
+const FAINT := Color("bfd1d7")
+const EDGE := Color("b6d7e35c")
+const SHOP := Color("ffcea1")
+const INSET := 32.
+const MAP_RADIUS := 98.
+const MAP_CAP := 12.
 const TRADE_WIDTH := 616.0
 const ROW_HEIGHT := 60.0
 
@@ -26,6 +30,8 @@ var language: Language
 var _font: Font
 var state := {}
 var axes: Array
+var _road_width: float
+var _lots: Array[Rect2] = []
 var ramp: Vector2
 var show_map := false
 var help := false
@@ -44,6 +50,17 @@ func setup(district: Dictionary, locale: Language) -> void:
 	_garage.setup(self)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	axes = district.axes
+	_road_width = district.road_width
+	# A courtyard divides each block into four lots, in world metres.
+	_lots.clear()
+	for i in axes.size()-1:
+		for j in axes.size()-1:
+			var a := Vector2(axes[i],axes[j])
+			var b := Vector2(axes[i+1],axes[j+1])
+			var block := Rect2(a,b-a).grow(-_road_width*.5)
+			var quarter := block.size*.5
+			for at in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+				_lots.append(Rect2(block.position + quarter*at,quarter).grow(-4.))
 	ramp = Vector2(district.ramp.x, district.ramp.z)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(chat)
@@ -54,7 +71,7 @@ func setup(district: Dictionary, locale: Language) -> void:
 	chat.add_theme_color_override("font_placeholder_color", FAINT)
 	var style := StyleBoxFlat.new()
 	style.bg_color = NAVY
-	style.set_corner_radius_all(12)
+	style.set_corner_radius_all(4)
 	style.content_margin_left = 20
 	style.border_color = SEA
 	style.border_width_bottom = 3
@@ -109,11 +126,28 @@ func present(snapshot: Dictionary, dt: float) -> void:
 		chat.size = Vector2(690, 62)
 	queue_redraw()
 
-func _panel(x: float, y: float, w: float, h: float, tint := NAVY, radius := 12) -> void:
+func _panel(x: float, y: float, w: float, h: float, tint := NAVY, radius := 4) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = tint
 	style.set_corner_radius_all(radius)
 	draw_style_box(style, Rect2(x, y, w, h))
+
+# Opposing chamfers and a fine rim keep the silhouette visible over sun and shade.
+func _plate(r: Rect2, tint := GLASS, cut := 10.) -> void:
+	var a := r.position
+	var b := r.end
+	var perimeter := PackedVector2Array([
+		a + Vector2(cut,0), Vector2(b.x,a.y), b - Vector2(0,cut),
+		b - Vector2(cut,0), Vector2(a.x,b.y), a + Vector2(0,cut)
+	])
+	draw_colored_polygon(perimeter, tint)
+	perimeter.append(perimeter[0])
+	draw_polyline(perimeter, EDGE, 1., true)
+
+func _keycap(r: Rect2, label: String, active: bool) -> void:
+	draw_rect(r, SEA if active else Color("c3dfeb1a"))
+	draw_rect(r, SEA if active else Color("d2e3ebaa"), false, 1.)
+	_center(r.get_center()+Vector2(0,6), label, 16, NAVY if active else SNOW)
 
 func _text(at: Vector2, message: String, px := 18, ink := SNOW, face: Font = null, width := -1.0) -> void:
 	if not face:
@@ -143,70 +177,91 @@ func _draw() -> void:
 		return
 	var w := size.x
 	var h := size.y
-	# Compass mark and district identifier.
-	_panel(34, 32, 225, 73)
-	var center := Vector2(74, 68)
-	draw_circle(center, 23, SEA)
-	draw_circle(center, 12, NAVY)
-	draw_line(center + Vector2(-22, 17), center + Vector2(19,-16), NAVY, 6, true)
-	_text(Vector2(111, 65), "OPENPOLIS", 32, SNOW, DISPLAY)
-	_text(Vector2(112, 90), state.district, 16, SEA)
-	_language_button()
-	_panel(w-255, 32, 221, 52)
-	draw_circle(Vector2(w-231, 58), 5, SEA if state.online else FAINT)
-	_text(Vector2(w-218, 64), state.ai, 16, FAINT)
-	_text(Vector2(w-128, 66), "$ %04d" % state.money, 25, GOLD, DISPLAY)
-	if state.completed > 0:
-		_panel(w-551,32,134,52)
-		_center(Vector2(w-484,65),language.line("hud.jobs") % [state.completed,state.total],17,SEA)
-	if state.alert > 0:
-		_panel(w-255, 92, 221, 46, Color("8e3233f0"))
-		_center(Vector2(w-144, 121), language.line("hud.alert") % ceili(state.alert), 18)
-	if state.companion != "":
-		_panel(w-255, 146, 221, 42)
-		_center(Vector2(w-144, 173), state.companion, 17, SEA)
-	if state.job != "":
-		var brief_size := _font.get_multiline_string_size(state.brief, HORIZONTAL_ALIGNMENT_LEFT, 372, 16)
-		_panel(34, 116, 408, 58 + brief_size.y)
-		_diamond(Vector2(59, 142), 10, GOLD)
-		_text(Vector2(78,149), state.job, 20, GOLD, _font, 262)
-		_text(Vector2(359,149), "%d m" % state.distance, 22, SNOW, DISPLAY)
-		draw_multiline_string(_font, Vector2(52,180), state.brief, HORIZONTAL_ALIGNMENT_LEFT, 372, 16, -1, SNOW)
-	_markers()
-	if not state.get("shop", {}).is_empty():
-		_shop_notice(state.shop)
-	_map(Vector2(138, h-149), 104, false)
-	_panel(34, h-48, 208, 27, NAVY, 8)
-	_center(Vector2(138,h-28), language.line("hud.shortcuts"), 14, FAINT)
-	if state.driving:
-		_speed(Vector2(w-146, h-139))
-	else:
-		_panel(w-218, h-84, 184, 50)
-		_center(Vector2(w-126,h-52), language.line("hud.sprint"), 19)
-	_hints(w/2, h-78)
-	if _remaining > 0:
-		var length := clampf(_font.get_string_size(_line, 0, -1, 19).x + 60, 248, 660)
-		var area := _font.get_multiline_string_size(_line, HORIZONTAL_ALIGNMENT_CENTER, length - 48, 19)
-		var top := h - 151 - area.y
-		_panel((w-length)/2, top, length, area.y + 24)
-		draw_multiline_string(_font, Vector2((w-length)/2+24, top+12+_font.get_ascent(19)),
-			_line, HORIZONTAL_ALIGNMENT_CENTER, length - 48, 19, -1, _tone)
+	_header()
+	if help or paused:
+		_guide()
+		return
 	if show_map:
 		draw_rect(Rect2(Vector2.ZERO,size), Color("061322aa"))
 		_map(size / 2.0, 326, true)
 		_legend(Vector2(w/2,h/2+365))
-	if help or paused:
-		_guide()
+		return
+	if state.job != "":
+		var brief_size := _font.get_multiline_string_size(state.brief, HORIZONTAL_ALIGNMENT_LEFT, 372, 16)
+		var o := Vector2(INSET, INSET+56)
+		_plate(Rect2(o, Vector2(408, 54 + brief_size.y)), NAVY)
+		_diamond(o+Vector2(25,24), 8, GOLD)
+		_text(o+Vector2(44,31), state.job, 20, GOLD, _font, 262)
+		_center(o+Vector2(354,31), "%d m" % state.distance, 22, SNOW, DISPLAY)
+		draw_multiline_string(_font, o+Vector2(18,60), state.brief, HORIZONTAL_ALIGNMENT_LEFT, 372, 16, -1, SNOW)
+	_markers()
+	if not state.get("shop", {}).is_empty():
+		_shop_notice(state.shop)
+	_map(Vector2(INSET+MAP_RADIUS, h-INSET-26-MAP_RADIUS), MAP_RADIUS, false)
+	if state.driving:
+		_speed(Vector2(w-INSET, h-INSET))
+	else:
+		_plate(Rect2(w-INSET-174, h-INSET-44, 174, 44))
+		_center(Vector2(w-INSET-87,h-INSET-16), language.line("hud.sprint"), 17)
+	_hints(w/2, h-INSET-44)
+	if _remaining > 0:
+		var length := clampf(_font.get_string_size(_line, 0, -1, 19).x + 60, 248, 660)
+		var area := _font.get_multiline_string_size(_line, HORIZONTAL_ALIGNMENT_CENTER, length - 48, 19)
+		var top := h - 151 - area.y
+		_plate(Rect2((w-length)/2, top, length, area.y + 24), NAVY)
+		draw_multiline_string(_font, Vector2((w-length)/2+24, top+12+_font.get_ascent(19)),
+			_line, HORIZONTAL_ALIGNMENT_CENTER, length - 48, 19, -1, _tone)
+
+func _header() -> void:
+	var title_width := _font.get_string_size(state.district, 0, -1, 16).x
+	_plate(Rect2(INSET,INSET,205+title_width,46))
+	var emblem := Vector2(INSET+30,INSET+23)
+	for turn in [0., PI]:
+		draw_arc(emblem, 12, turn-.55, turn+2.28, 30, SEA, 6., true)
+	draw_colored_polygon(PackedVector2Array([
+		emblem+Vector2(8,-9), emblem+Vector2(19,-16), emblem+Vector2(15,-4)
+	]), GOLD)
+	_text(emblem+Vector2(27,10), "OPENPOLIS", 27, SNOW, DISPLAY)
+	draw_line(emblem+Vector2(147,-11), emblem+Vector2(140,11), EDGE, 1.5, true)
+	_text(emblem+Vector2(158,6), state.district, 16, SEA)
+
+	var bar := _language_rect()
+	var p := bar.position
+	var baseline := bar.get_center().y
+	var extra := 123. if state.completed > 0 else 0.
+	_plate(Rect2(p.x-extra, p.y, size.x-INSET-p.x+extra, bar.size.y))
+	if state.completed > 0:
+		_center(Vector2(p.x-extra*.5,baseline+6), language.line("hud.jobs") % [state.completed,state.total],16,SEA)
+		draw_line(p+Vector2(0,12),p+Vector2(0,34), EDGE)
+	_language_button(true)
+	var x := bar.end.x
+	for divider in [x,x+116.]:
+		draw_line(Vector2(divider,baseline-11), Vector2(divider,baseline+11), EDGE)
+	var mode: Color = SEA if state.online else FAINT
+	var text_width := _font.get_string_size(state.ai, 0, -1, 15).x
+	var dot := Vector2(x+50-text_width*.5,baseline)
+	draw_circle(dot, 4., mode, state.online, 1.6, true)
+	_text(dot+Vector2(14,6), state.ai, 15, mode)
+	_center(Vector2(x+168,baseline+8), "$ %04d" % state.money, 24, GOLD, DISPLAY)
+	var next_y := bar.end.y + 10
+	if state.alert > 0:
+		_plate(Rect2(x, next_y, 216, 40), Color("853229ee"))
+		_center(Vector2(x+108, next_y+26), language.line("hud.alert") % ceili(state.alert), 17)
+		next_y += 48
+	if state.companion != "":
+		_plate(Rect2(x, next_y, 216, 40))
+		_center(Vector2(x+108, next_y+26), state.companion, 16, SEA)
 
 func _language_rect() -> Rect2:
-	return Rect2(size.x - 407, 32, 142, 52)
+	var offset := 132. if trading else 348.
+	return Rect2(size.x-INSET-offset, INSET, 132, 46)
 
-func _language_button() -> void:
-	var x := _language_rect().position.x
-	_panel(x,32,142,52)
-	_panel(x+13,44,28,28,SEA,6)
-	_center(Vector2(x+27,64),"L",17,NAVY)
-	_center(Vector2(x+90,64),Language.NAMES[language.code],16)
+func _language_button(in_bar := false) -> void:
+	var r := _language_rect()
+	if not in_bar:
+		_plate(r)
+	_keycap(Rect2(r.position+Vector2(16,11),Vector2(24,24)), "L", r.has_point(get_local_mouse_position()))
+	_center(r.position+Vector2(83,29), Language.NAMES[language.code],16)
 
 func _shop_color(id: String, open: bool) -> Color:
 	if not open:
@@ -256,11 +311,11 @@ func _shop_notice(shop: Dictionary) -> void:
 		elif shop.id == "bar":
 			hint = language.line("shop.track%d" % shop.track)
 	var height := 72 if hint.is_empty() else 101
-	var top := size.y - 266 - height
-	_panel(34, top, 291, height)
-	_shop_title(Vector2(52,top+15), shop)
+	var top := size.y - INSET - 2*MAP_RADIUS - MAP_CAP - 36 - height
+	_plate(Rect2(INSET, top, 291, height), NAVY)
+	_shop_title(Vector2(INSET+18,top+15), shop)
 	if not hint.is_empty():
-		_text(Vector2(52,top+84), hint, 16, FAINT)
+		_text(Vector2(INSET+18,top+84), hint, 16, FAINT)
 
 func _trade_origin() -> Vector2:
 	# Leave the counter and the player's view of the room visible on the left.
@@ -284,7 +339,7 @@ func _trade_panel(shop: Dictionary) -> void:
 	var end := _close_rect()
 	var mouse := get_local_mouse_position()
 	draw_rect(Rect2(Vector2.ZERO, size), Color("06132255"))
-	_panel(o.x,o.y,TRADE_WIDTH, end.end.y-o.y+23, Color("09212bf8"), 20)
+	_plate(Rect2(o.x,o.y,TRADE_WIDTH, end.end.y-o.y+23), Color("0c1923f8"), 16.)
 	_shop_title(o+Vector2(30,25),shop)
 	_panel(o.x+452,o.y+23,134,50, Color("183646"))
 	_center(o+Vector2(519,58), "$ %04d" % state.money, 30, GOLD, DISPLAY)
@@ -305,7 +360,7 @@ func _trade_panel(shop: Dictionary) -> void:
 		var y := row.get_center().y + 7
 		var active: bool = i == _selection
 		if active:
-			_panel(row.position.x,row.position.y,row.size.x,row.size.y,Color("1a4250"),9)
+			_panel(row.position.x,row.position.y,row.size.x,row.size.y,Color("1a4250"))
 			_panel(row.position.x,row.position.y+8,4,row.size.y-16, SEA,2)
 		_text(Vector2(o.x+32,y),item.name,19, SEA if active else SNOW, _font, 184)
 		_center(Vector2(o.x+255,y),"%d" % item.stock,19, SNOW if item.stock else FAINT)
@@ -319,7 +374,7 @@ func _trade_panel(shop: Dictionary) -> void:
 			if ready and (active or button.has_point(mouse)):
 				fill = ink
 				ink = NAVY
-			_panel(button.position.x,button.position.y,button.size.x,button.size.y,fill, 8)
+			_panel(button.position.x,button.position.y,button.size.x,button.size.y,fill)
 			_center(button.get_center()+Vector2(0,8),"$ %d" % price,23,ink if ready else FAINT,DISPLAY)
 	var selected: String = shop.items[_selection].id
 	var note: String = shop.feedback if shop.feedback_item == selected else ""
@@ -335,9 +390,9 @@ func _trade_panel(shop: Dictionary) -> void:
 		var music := _music_rect()
 		var pink := _shop_color(shop.id, true)
 		_text(o+Vector2(250,66), language.line("shop.track%d" % shop.track), 16, pink)
-		_panel(music.position.x, music.position.y, music.size.x, music.size.y, Color(pink, .3 if music.has_point(mouse) else .15),8)
+		_plate(music, Color(pink, .3 if music.has_point(mouse) else .15), 7.)
 		_center(music.get_center()+Vector2(0,6), "J   " + language.line("shop.jukebox%d" % shop.track),16,pink)
-	_panel(end.position.x, end.position.y, end.size.x, end.size.y, Color("305665") if end.has_point(mouse) else Color("193846"),8)
+	_plate(end, Color("305665") if end.has_point(mouse) else Color("193846"), 7.)
 	_center(end.get_center()+Vector2(0,6), "Esc   " + language.line("shop.close"),16)
 
 func _trade_input(event: InputEvent, clicked: bool) -> void:
@@ -367,7 +422,7 @@ func _trade_input(event: InputEvent, clicked: bool) -> void:
 
 func _legend(c: Vector2) -> void:
 	var keys := ["map.player", "map.locals", "map.goal", "map.ramp", "map.car", "shop.map"]
-	_panel(c.x-381, c.y-28, 762, 48)
+	_plate(Rect2(c.x-381, c.y-28, 762, 48), NAVY)
 	var origin := c - Vector2(354,5)
 	for i in keys.size():
 		var point := origin + Vector2([0, 107, 224, 385, 534, 641][i], 0)
@@ -395,21 +450,48 @@ func _markers() -> void:
 			_diamond(p, 12, GOLD)
 			_diamond(p, 5, NAVY)
 		elif p.x > 47 and p.x < size.x-47 and p.y > 116:
-			_panel(p.x-38,p.y-27,76,32,NAVY,8)
-			_center(p+Vector2(0,-5), pin.label, 16, pin.color)
-			_diamond(p+Vector2(0,9),6,pin.color)
+			var width := _font.get_string_size(pin.label, 0, -1, 16).x+28
+			_plate(Rect2(p.x-width*.5,p.y-29,width,28), NAVY, 6.)
+			_center(p+Vector2(0,-9), pin.label, 16)
+			_diamond(p+Vector2(0,5),7,NAVY)
+			_diamond(p+Vector2(0,5),5,pin.color)
+
+func _streets(c: Vector2, scale_map: float, full: bool) -> void:
+	var road := _road_width*scale_map
+	var edge := float(axes.back())*scale_map + road*.5
+	draw_rect(Rect2(c-Vector2.ONE*edge, Vector2.ONE*edge*2.), Color("24414d"))
+	for lot in _lots:
+		var block := Rect2(c + lot.position*scale_map,lot.size*scale_map)
+		draw_rect(block, Color("142932"))
+		if full:
+			draw_rect(block, Color("39515c"), false, 1.)
+	for axis: float in axes:
+		var v := axis*scale_map
+		for dir in [Vector2.RIGHT,Vector2.DOWN]:
+			var street: Vector2 = c + dir*v
+			var half: Vector2 = Vector2(dir.y,dir.x)*edge
+			draw_line(street-half,street+half, Color("516873"), road)
+			if full:
+				draw_dashed_line(street-half,street+half, Color("91adb8aa"), 1., 7.)
+
+# Move shop symbols from the doorway into the lot on the small map, leaving
+# room on the streets for the car and residents. The large map stays exact.
+func _lot_center(value: float) -> float:
+	var i := clampi(axes.bsearch(value), 1, axes.size()-1)
+	var low: float = axes[i-1] + _road_width*.5
+	var high: float = axes[i] - _road_width*.5
+	return lerpf(low,high,.25 if value < (low+high)*.5 else .75)
 
 func _map(c: Vector2, r: float, full: bool) -> void:
 	var corner := c - Vector2(r,r)
-	_panel(corner.x, corner.y, r*2, r*2, NAVY, 15)
+	_plate(Rect2(corner-Vector2(0,MAP_CAP),Vector2(r*2,r*2 + MAP_CAP + (0 if full else 26))), NAVY)
+	var north := c-Vector2(0,r)
+	_center(north+Vector2(0,5),"N",15,SNOW,DISPLAY)
+	for side in [-1.,1.]:
+		draw_line(north+Vector2(side*14,0),north+Vector2(side*(r-13),0), EDGE)
 	var limit := float(axes.back())
-	var scale_map := (r-15)/limit
-	var road := 15*scale_map
-	var edge := limit*scale_map
-	for axis: float in axes:
-		var v := axis*scale_map
-		draw_line(c+Vector2(-edge,v), c+Vector2(edge,v), Color("527383"), road, true)
-		draw_line(c+Vector2(v,-edge), c+Vector2(v,edge), Color("527383"), road, true)
+	var scale_map := (r-13)/(limit+_road_width*.5)
+	_streets(c,scale_map,full)
 	var labels := []
 	for person in state.dots:
 		var p: Vector2 = c + person.position*scale_map
@@ -418,7 +500,10 @@ func _map(c: Vector2, r: float, full: bool) -> void:
 		if full:
 			labels.append([p, person.label, SNOW])
 	for shop in state.get("shops", []):
-		var p: Vector2 = c + shop.position * scale_map
+		var point: Vector2 = shop.position
+		if not full:
+			point = Vector2(_lot_center(point.x),_lot_center(point.y))
+		var p: Vector2 = c + point * scale_map
 		var ink := _shop_color(shop.id, shop.stage < 5)
 		_shop_icon(p, 10 if full else 5, ink, shop.id)
 		if full:
@@ -432,9 +517,11 @@ func _map(c: Vector2, r: float, full: bool) -> void:
 		_diamond(c + state.target * scale_map, 10 if full else 7, GOLD)
 	var focus: Vector2 = c + state.pos * scale_map
 	var points := PackedVector2Array()
+	var radius := 12. if full else 9.
 	for point in [Vector2(0,-12),Vector2(8,8),Vector2(0,5),Vector2(-8,8)]:
-		points.append(focus+point.rotated(-state.yaw))
-	draw_circle(focus, 11, Color("102734bd"))
+		points.append(focus+point.rotated(-state.yaw)*(radius/12.))
+	draw_circle(focus, radius, Color("0c1722e8"), true, -1, true)
+	draw_circle(focus, radius+1, Color(SEA,.6), false, 1., true)
 	draw_colored_polygon(points, SEA)
 	if full:
 		var occupied := [_pin_bounds(focus), _pin_bounds(jump)]
@@ -446,8 +533,9 @@ func _map(c: Vector2, r: float, full: bool) -> void:
 			occupied.append(_pin_bounds(pin[0]))
 		for pin in labels:
 			_map_label(pin[0], pin[1], pin[2], Rect2(corner, Vector2.ONE*r*2.).grow(-5.), occupied)
-	draw_circle(c-Vector2(0,r-10), 12, NAVY)
-	_center(c-Vector2(0,r-16),"N",16,SNOW,DISPLAY)
+	if not full:
+		draw_line(c+Vector2(-r+12,r-2), c+Vector2(r-12,r-2), EDGE)
+		_center(c+Vector2(0,r+17), language.line("hud.shortcuts"), 14, FAINT)
 
 func _pin_bounds(point: Vector2) -> Rect2:
 	return Rect2(point - Vector2(12,12), Vector2(24,24))
@@ -471,42 +559,59 @@ func _map_label(point: Vector2, caption: String, ink: Color, bounds: Rect2, occu
 			_text(rect.position + Vector2(6,18), caption, 16, ink)
 			return
 
-func _speed(c: Vector2) -> void:
-	draw_circle(c, 109, NAVY, true, -1, true)
-	var start := PI*.78
-	var span := PI*1.44
-	var pace := clampf(state.speed / state.limit, 0.0, 1.0)
-	draw_arc(c, 95, start, start+span, 96, Color("335362"), 7, true)
-	draw_arc(c, 95, start, start+span*maxf(.012,pace), 96, SEA if pace < .86 else RED, 7, true)
-	for i in 31:
-		var ray := Vector2.RIGHT.rotated(start+span*float(i)/30)
-		draw_line(c+ray*85,c+ray*(77 if i%5==0 else 81), RED if i > 25 else FAINT, 2, true)
-	_center(c+Vector2(0,-40), state.model.to_upper(), 20, SEA, DISPLAY)
-	_center(c+Vector2(-3,28), "%03d" % roundi(state.speed), 80, SNOW, DISPLAY)
-	_center(c+Vector2(0,55), "KM/H", 19, FAINT, DISPLAY)
-	if state.gear.length() > 1 and language.code != "en":
-		_center(c+Vector2(0,83), state.gear, 17, GOLD)
+func _speed(bottom_right: Vector2) -> void:
+	var footprint := Vector2(220,119)
+	var o := bottom_right-footprint
+	_plate(Rect2(o,footprint), GLASS, 16.)
+	_text(o+Vector2(23,28), state.model.to_upper(), 18, SEA, DISPLAY)
+	_text(o+Vector2(157,28), "KM/H", 17, FAINT, DISPLAY)
+	# Fixed digit columns prevent the speed readout moving as the car accelerates.
+	var speed := roundi(state.speed)
+	var digits := "%03d" % speed
+	for i in 3:
+		var padding := (i == 0 and speed < 100) or (i == 1 and speed < 10)
+		_center(o+Vector2(36+33*i,85), digits[i], 72, Color(FAINT,.54) if padding else SNOW, DISPLAY)
+	draw_line(o+Vector2(139,39), o+Vector2(132,85), EDGE, 1.4, true)
+	var gear := o+Vector2(175,62)
+	if state.gear.length() > 1:
+		_center(gear+Vector2(0,6), state.gear, 16, GOLD)
 	else:
-		_center(c+Vector2(0,85), state.gear, 23, GOLD, DISPLAY)
+		_center(gear+Vector2(0,13), state.gear, 37, GOLD, DISPLAY)
+
+	var pace := clampf(speed / float(state.limit), 0.0, 1.0)
+	for i in 30:
+		var tick := o+Vector2(20+i*6.1,104)
+		var ink := RED if i >= 26 else SEA
+		if i >= pace*30:
+			ink = Color(RED,.54) if i >= 26 else EDGE
+		draw_line(tick, tick+Vector2(2.5,-9), ink, 4., true)
+
+func _hint_key_width(key: String) -> float:
+	return 64. if key == "Space" else 24.
 
 func _hints(x: float, y: float) -> void:
-	var span := 14.0
+	if state.hints.is_empty():
+		return
+	var span := 10.
+	var widths: Array[float] = []
 	for pair in state.hints:
-		span += (100 if pair[0] == "Space" else 66) + _font.get_string_size(pair[1], 0, -1, 17).x
+		var width := _hint_key_width(pair[0]) + 30. + _font.get_string_size(pair[1], 0, -1, 16).x
+		widths.append(width)
+		span += width
 	x -= span/2
-	_panel(x, y, span, 53)
+	_plate(Rect2(x, y, span, 44))
 	x += 16
-	for pair in state.hints:
-		var key_w := 66 if pair[0] == "Space" else 32
-		_panel(x,y+11,key_w,31, SEA if pair[0] == "Q" else SNOW,6)
-		_center(Vector2(x+key_w/2.0,y+33),pair[0],18,NAVY)
-		_text(Vector2(x+key_w+9,y+33),pair[1],17)
-		x += key_w + 34 + _font.get_string_size(pair[1], 0, -1, 17).x
+	for i in state.hints.size():
+		var pair: Array = state.hints[i]
+		var key_width := _hint_key_width(pair[0])
+		_keycap(Rect2(x,y+10,key_width,24), pair[0], pair[0] == "Q")
+		_text(Vector2(x+key_width+8,y+28),pair[1],16)
+		x += widths[i]
 
 func _guide() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("06142199"))
 	var o := size/2 - Vector2(365,323)
-	_panel(o.x,o.y,730,646,Color("09212bfa"),22)
+	_plate(Rect2(o,Vector2(730,646)), Color("0c1923fa"), 16.)
 	_text(o+Vector2(41,63),"OPENPOLIS    /",40,SEA,DISPLAY)
 	var title := language.line("guide.paused" if paused else "guide.controls")
 	_text(o+Vector2(267,63),title,32,SEA)

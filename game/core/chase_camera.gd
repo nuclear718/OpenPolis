@@ -48,12 +48,12 @@ func follow(target: Vector3, heading: float, speed: float, driving: bool, rear: 
 	fov = lerpf(fov, lens, 1.0 - exp(-6.0 * dt))
 	var detail := clampf((57.0 - fov) / 26.0, 0.0, 1.0) if driving else 0.0
 	_ground = lerpf(_ground, target.y, 1.0 - exp(-10.0 * dt))
-	var aim := Vector3(target.x, _ground + (lerpf(1.01, .47, detail) if driving else 1.33), target.z)
+	var aim := Vector3(target.x, _ground + (lerpf(1.15, .47, detail) if driving else 1.33), target.z)
 	var back := Vector3.BACK.rotated(Vector3.UP, yaw + (PI if rear else 0.0))
 	if not driving:
 		aim += back.cross(Vector3.DOWN) * .56
 	var arm := 6.85 + rush if driving else 4.1
-	var angle := (.205 if driving else .20) + _pitch
+	var angle := (lerpf(.142, .205, rush) if driving else .163) + _pitch
 	var offset := (back * cos(angle) + Vector3.UP * sin(angle)) * arm
 	# Keep the lens in front of buildings instead of clipping through the facade.
 	var query := PhysicsRayQueryParameters3D.create(aim, aim + offset, 1)

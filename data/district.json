@@ -10,96 +10,112 @@
       "cell": [0, 0],
       "sign": {"en": "DRY DOCK", "zh_TW": "乾船塢", "ja": "ドライドック"},
       "corner": 0, "style": "market", "floors": [2, 3, 2, 1],
+      "tower_floors": [9, 0, 0, 0],
       "wall": "#dde6df", "accent": "#297799"
     },
     {
       "cell": [1, 0],
       "sign": {"en": "NORTH QUAY", "zh_TW": "北岸碼頭", "ja": "北ふ頭"},
       "corner": 1, "style": "hotel", "floors": [4, 8, 2, 5],
+      "tower_floors": [22, 0, 6, 0],
       "wall": "#efebd8", "accent": "#e87854"
     },
     {
       "cell": [2, 0],
       "sign": {"en": "PORT 03", "zh_TW": "三號港", "ja": "第3港"},
       "corner": 2, "style": "studio", "floors": [3, 3, 4, 2],
+      "tower_floors": [10, 0, 0, 13],
       "wall": "#c2e7df", "accent": "#21798a"
     },
     {
       "cell": [3, 0],
       "sign": {"en": "THE BUOY", "zh_TW": "浮標小館", "ja": "ブイ食堂"},
       "corner": 0, "style": "market", "floors": [2, 4, 1, 2],
+      "tower_floors": [0, 5, 9, 0],
       "wall": "#f2d39b", "accent": "#d24d42"
     },
     {
       "cell": [0, 1],
       "sign": {"en": "PORT GALLERY", "zh_TW": "港灣藝廊", "ja": "港のギャラリー"},
       "corner": 0, "style": "studio", "floors": [3, 8, 3, 4],
+      "tower_floors": [12, 0, 0, 0],
       "wall": "#f0e5d2", "accent": "#cf4d4e"
     },
     {
       "cell": [1, 1],
       "sign": {"en": "TIDE MARKET", "zh_TW": "潮汐市場", "ja": "潮風市場"},
       "corner": 0, "style": "market", "floors": [2, 4, 3, 2],
+      "tower_floors": [8, 13, 20, 0],
       "wall": "#faedcf", "accent": "#13867c"
     },
     {
       "cell": [2, 1],
       "sign": {"en": "SOL HOTEL", "zh_TW": "日曜飯店", "ja": "ホテルソル"},
       "corner": 3, "style": "hotel", "floors": [3, 5, 3, 8],
+      "tower_floors": [19, 11, 24, 8],
       "wall": "#fff0d9", "accent": "#f29039"
     },
     {
       "cell": [3, 1],
       "sign": {"en": "BAY STUDIO", "zh_TW": "海灣工作室", "ja": "ベイスタジオ"},
       "corner": 3, "style": "flats", "floors": [3, 7, 4, 5],
+      "tower_floors": [0, 0, 0, 8],
       "wall": "#b8d7e1", "accent": "#4167a7"
     },
     {
       "cell": [0, 2],
       "sign": {"en": "HARBOUR INN", "zh_TW": "港邊旅店", "ja": "港の宿"},
       "corner": 1, "style": "hotel", "floors": [3, 6, 4, 3],
+      "tower_floors": [0, 6, 0, 7],
       "wall": "#ffebc7", "accent": "#ca5437"
     },
     {
       "cell": [1, 2],
       "sign": {"en": "WAVE RADIO", "zh_TW": "海浪電台", "ja": "ウェーブラジオ"},
       "corner": 1, "style": "studio", "floors": [3, 5, 4, 4],
+      "tower_floors": [0, 0, 15, 11],
       "wall": "#e5ebf1", "accent": "#4167b4"
     },
     {
       "cell": [2, 2],
       "sign": {"en": "CORAL CAFE", "zh_TW": "珊瑚咖啡", "ja": "コーラルカフェ"},
       "corner": 2, "style": "market", "floors": [3, 3, 2, 4],
+      "tower_floors": [12, 0, 5, 21],
       "wall": "#f4d9b0", "accent": "#e15449"
     },
     {
       "cell": [3, 2],
       "sign": {"en": "KITE CLUB", "zh_TW": "風箏俱樂部", "ja": "たこあげクラブ"},
       "corner": 2, "style": "market", "floors": [3, 2, 2, 4],
+      "tower_floors": [0, 7, 14, 0],
       "wall": "#f9eccd", "accent": "#24978a"
     },
     {
       "cell": [0, 3],
       "sign": {"en": "MARINA", "zh_TW": "遊艇碼頭", "ja": "マリーナ"},
       "corner": 1, "style": "market", "floors": [2, 2, 3, 2],
+      "tower_floors": [0, 13, 0, 0],
       "wall": "#f5d6be", "accent": "#35798c"
     },
     {
       "cell": [1, 3],
       "sign": {"en": "PALM POST", "zh_TW": "棕櫚郵局", "ja": "パーム郵便局"},
       "corner": 1, "style": "flats", "floors": [4, 3, 7, 3],
+      "tower_floors": [6, 16, 0, 0],
       "wall": "#f3e1c6", "accent": "#df633a"
     },
     {
       "cell": [2, 3],
       "sign": {"en": "TERRACE", "zh_TW": "山海露臺", "ja": "テラス"},
       "corner": 2, "style": "flats", "floors": [2, 5, 6, 3],
+      "tower_floors": [0, 0, 12, 0],
       "wall": "#c9e9d6", "accent": "#388574"
     },
     {
       "cell": [3, 3],
       "sign": {"en": "SOUTH PIER", "zh_TW": "南岸棧橋", "ja": "南桟橋"},
       "corner": 3, "style": "studio", "floors": [4, 3, 6, 3],
+      "tower_floors": [0, 0, 0, 5],
       "wall": "#efe6db", "accent": "#317eaf"
     }
   ]

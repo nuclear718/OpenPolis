@@ -355,6 +355,12 @@ static func _district(d: Dictionary) -> String:
 		for count in block.floors:
 			if not _integer(count, 1, 32):
 				return prefix + ".floors: expected integers in [1, 32]"
+		if block.has("tower_floors"):
+			if not block.tower_floors is Array or block.tower_floors.size() != 4:
+				return prefix + ".tower_floors: expected four floor counts"
+			for count in block.tower_floors:
+				if not _integer(count, 0, 32):
+					return prefix + ".tower_floors: expected integers in [0, 32]"
 	return ""
 
 

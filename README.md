@@ -18,6 +18,10 @@
 
 Welcome to Sunport, the first 16 blocks of **OpenPolis**, a source-available driving game built with Godot 4 and Jolt Physics. You start outside Coral Cafe in a red Sol 07. Take Yun along for the delivery, slide around the corner by Tide Market, or get out and walk the waterfront.
 
+![The red Sol 07 beside Tide Market, with a glass skywalk above the road to the lighthouse.](docs/screenshots/skywalk.jpg)
+
+**Sunport in afternoon light.** Look up from the crossing to see the planted terraces, bronze fins and glass towers. The five skywalks carry signs for the blocks on either side of the road. The bridges are scenery. The trailer and gallery below show the earlier waterfront.
+
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/airborne.jpg">
   <img src="docs/screenshots/first-brew.webp" width="100%" alt="The Sol 07 accelerates up the yellow arrows, clears the ramp and lands on the road to the lighthouse.">
@@ -46,7 +50,7 @@ Sign in to GitHub, open a run with a green check and download **OpenPolis-deskto
 
 If a build has expired or your operating system blocks it, [run from source](#run-from-source).
 
-**Preview the game in [English](docs/screenshots/drive.png) · [繁體中文](docs/screenshots/drive-zh-TW.png) · [日本語](docs/screenshots/drive-ja.png)**
+**Preview the game in [English](docs/screenshots/daylight-en.jpg) · [繁體中文](docs/screenshots/daylight-zh-TW.jpg) · [日本語](docs/screenshots/daylight-ja.jpg)**
 
 The game starts in English. Press **L** or click the language name in the upper right to switch mid-delivery, even while paused. Your choice carries over to your next session.
 
@@ -136,7 +140,7 @@ Press **Tab** to find ten shop entrances around Sunport. Stop, press **E** and w
 
 ![A yellow cab passes the Sol Hotel while a city bus waits for a pedestrian to cross.](docs/screenshots/traffic.jpg)
 
-Stay at the cafe for one light cycle. A yellow cab rolls through the first green. Across the junction, a bus waits behind the stripes. When the lights change, watch the queue start moving from the front. Sedans, taxis, delivery vans and buses follow six circuits through Sunport. Listen for the tyres on the wet road as they pass.
+Stay at the cafe for one light cycle. A yellow cab rolls through the first green. Across the junction, a bus waits behind the stripes. When the lights change, watch the queue start moving from the front. Sedans, taxis, delivery vans and buses follow six circuits through Sunport. Listen for the tyres on the asphalt as they pass.
 
 **Try the horn.** Get behind a van on a straight stretch and tap **B**. Look for its right indicator as the driver slows and makes room. Block a lane for a few seconds and a driver may honk back. Buses also pull in for short stops along their route.
 
@@ -223,7 +227,7 @@ Offline dialogue recognizes keywords in all three languages. Residents can also 
 
 The screenshots use Godot's **Forward+** renderer on **High quality**. We used a separate camera for the cinematic views. The two delivery screenshots show the standard chase camera and HUD.
 
-Soft shadows, volumetric fog, screen-space reflections and indirect lighting give the streets depth. A [reflection shader](game/world/street_ray.gdshaderinc) traces a single bounce against simplified nearby buildings, so a storefront outside the camera view can still appear in the paint, glass, wheels and puddles. This approximation runs without hardware ray tracing. All ten shops marked on the map have walkable interiors.
+High quality uses SDFGI for indirect sunlight, screen-space lighting and ambient occlusion for nearby details, and volumetric fog for the view down each street. The renderer combines screen-space reflections with a [reflection shader](game/world/street_ray.gdshaderinc) that traces a single bounce against simplified nearby buildings. A shop outside the camera view can still appear in the paint, glass, wheels and polished patches of asphalt. This approximation runs without hardware ray tracing. All ten shops marked on the map have walkable interiors.
 
 Press **F3** to switch between **High quality** and **Performance** for the session, even while paused. Performance retains the sky, textured surfaces and shorter-range shadows.
 
