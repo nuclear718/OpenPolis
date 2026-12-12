@@ -1,5 +1,7 @@
 extends CharacterBody3D
-## Small articulated model. Root is at the soles, local forward is -Z.
+## Articulated resident. Root is at the soles, local forward is -Z.
+
+const LOOKS := ["yun", "bo", "sora", "tai"]
 
 var profile: Dictionary
 var home: Vector3
@@ -9,6 +11,11 @@ var cooldown := 0.0
 var escape := Vector3.ZERO
 var _body := preload("res://game/actors/resident.gd").new()
 var _shape := CollisionShape3D.new()
+
+static func look_for(data: Dictionary) -> int:
+	# Reordering NPC records must never swap the casts of two quests.
+	var index := LOOKS.find(data.get("appearance", data.id))
+	return 1 + (index if index >= 0 else hash(data.id) % LOOKS.size())
 
 func setup(data: Dictionary, origin: Vector3, style: int) -> void:
 	profile = data
@@ -29,14 +36,30 @@ func setup(data: Dictionary, origin: Vector3, style: int) -> void:
 	add_child(_body)
 	_body.build(style, Color.html(data.color))
 
-func board(seated: bool, at := Vector3.ZERO) -> void:
-	visible = not seated
-	_shape.set_deferred("disabled", seated)
+func board(seat: Node3D, driver := false) -> void:
+	# Only the display rig moves into the vehicle. Its capsule stays outside the
+	# rigid body and is disabled until there is a safe place to disembark.
+	if _body.get_parent() != seat:
+		_body.reparent(seat, false)
+	_body.show()
+	hide()
+	_shape.set_deferred("disabled", true)
 	velocity = Vector3.ZERO
-	mode = "seated" if seated else "idle"
-	if not seated:
-		global_position = at
-		home = at
+	_body.attention = 0.0
+	mode = "seated_driver" if driver else "seated_passenger"
+	seated_pose(0.)
+
+func seated_pose(delta: float) -> void:
+	_body.animate(0.0, mode, delta)
+
+func disembark(at: Vector3) -> void:
+	_body.reparent(self, false)
+	global_position = at
+	home = at
+	_shape.set_deferred("disabled", false)
+	mode = "idle"
+	_body.animate(0., mode, 0.)
+	show()
 
 func step(direction: Vector3, delta: float) -> void:
 	if not visible:
@@ -77,7 +100,16 @@ func behave(focus: Vector3, delta: float) -> void:
 			motion = (home - position).slide(Vector3.UP).normalized() * 2.6
 	if motion.is_zero_approx() and distance < 13.0:
 		rotation.y = lerp_angle(rotation.y, atan2(position.x-focus.x, position.z-focus.z), 5.0*delta)
+	# Ease into eye contact only once the resident has turned to face the player.
+	var facing := -basis.z.dot((focus - position).normalized())
+	var greet := mode in ["idle", "follow"] and motion.is_zero_approx() and facing > .82
+	var attention := 1.0 - smoothstep(4.0, 9.0, distance) if greet else 0.0
+	_body.attention = move_toward(_body.attention, attention, 2.5 * delta)
 	step(motion, delta)
+
+func eye_line() -> Vector3:
+	# Keep idle head motion inside the shot, independent of the camera.
+	return global_position + Vector3.UP * (1.585 * _body.scale.y)
 
 func set_close_view(close: bool) -> void:
 	_body.visible = not close

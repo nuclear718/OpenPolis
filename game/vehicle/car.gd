@@ -71,11 +71,14 @@ func set_command(command: Dictionary) -> void:
 	_throttle = clampf(command.get("throttle", 0.0), -1, 1) if _occupied else 0.0
 	_input = clampf(command.get("steer", 0.0), -1, 1) if _occupied else 0.0
 	_handbrake = _occupied and command.get("handbrake", false)
-	_model.driver.visible = _occupied
 
 
-func set_passenger(present: bool) -> void:
-	_model.passenger.visible = present
+func driver_seat() -> Node3D:
+	return _model.driver_seat
+
+
+func passenger_seat() -> Node3D:
+	return _model.passenger_seat
 
 
 func reset_to(ground: Vector3, heading: float) -> void:

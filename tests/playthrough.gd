@@ -38,18 +38,34 @@ func _run() -> void:
 	var yun = game.people.yun
 	var spawn: Vector3 = car.position
 	_check(game.driving and not player.visible, "starts in the car")
+	var driver: Node3D = player._body
+	var rider: Node3D = yun._body
+	_check(driver.get_parent() == car.driver_seat() and driver.is_visible_in_tree(),
+		"driver's own rig is visible behind the wheel")
 	_check(game.closest() == yun, "first contact within reach")
 	await _press(KEY_F)
 	_check(game.hud.chat.visible, "keyboard opens chat")
+	_check(game.conversation.current and not game.conversation.is_position_behind(yun.eye_line()),
+		"chat frames the speaker")
 	game.hud.chat.text_submitted.emit("請報警")
 	_check(game.alert > 0 and yun.mode == "report", "report changes world alert")
 	await _press(KEY_G)
+	_check(game.camera.current, "closing chat restores the chase camera")
 	await _ticks(110)
 	_check(game.companion == yun and not yun.visible, "companion walks to passenger seat")
+	_check(rider.get_parent() == car.passenger_seat() and rider.is_visible_in_tree(),
+		"Yun keeps her actual appearance on board")
+	await _press(KEY_R)
+	_check(rider.get_parent() == car.passenger_seat() and car.passenger_seat().get_child_count() == 1,
+		"reset with passenger keeps a single rig")
 	await _press(KEY_G)
 	_check(game.companion == null and yun.visible, "passenger can leave")
+	_check(rider.get_parent() == yun and rider.is_visible_in_tree(),
+		"passenger rig returns to the original pedestrian")
 	await _press(KEY_E)
 	_check(not game.driving and player.visible, "E exits at ground level")
+	_check(driver.get_parent() == player and driver.is_visible_in_tree(),
+		"driver rig returns to the player")
 	var before: Vector3 = player.position
 	Input.action_press("forward")
 	Input.action_press("run")
@@ -59,6 +75,7 @@ func _run() -> void:
 	_check(before.z-player.position.z > 1.5, "running moves the character")
 	await _press(KEY_E)
 	_check(game.driving, "can re-enter at short range")
+	_check(driver.get_parent() == car.driver_seat(), "re-entering reuses the same rig")
 	await _press(KEY_E)
 	player.position.y = -12.0
 	await _ticks(5)

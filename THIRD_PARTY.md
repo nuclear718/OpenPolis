@@ -28,6 +28,15 @@ Desktop distributions include [Godot Engine 4.6.3](https://godotengine.org/licen
 - Rob Tuytel created [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02).
 - Sergej Majboroda photographed [Evening Road 01 (Pure Sky)](https://polyhaven.com/a/evening_road_01_puresky). Jarod Guest edited the sky.
 
+## Character portraits
+
+The five head meshes in `assets/portraits` derive from the [MakeHuman base mesh](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj) and six [macrodetail targets](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails). The targets combine the `african`, `asian` and `caucasian` prefixes with the `female-young.target` and `male-young.target` suffixes. Data Collection AB, Joel Palmius and Jonas Hauquier released these assets under [CC0](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.md). The target headers also credit Manuel Bastioni. OpenPolis includes adapted geometry only. The MakeHuman application and its code are separate.
+
+Two MakeHuman Community packs supply [CC0](https://creativecommons.org/publicdomain/zero/1.0/) diffuse maps. The [manifest](assets/manifest.json) records each source path and conversion. The original CC0 grants remain intact.
+
+- [Skins 01](https://static.makehumancommunity.org/assets/assetpacks/skins01.html) provides Yun's complexion by OnlyTheGhosts and Sora's freckles by MargaretToigo.
+- [Skins 02](https://static.makehumancommunity.org/assets/assetpacks/skins02.html) provides Bo's complexion by Mindfront and the maps for Tai and the courier by MargaretToigo.
+
 ## Fonts
 
 - The Barlow Project Authors created Barlow Condensed Bold Italic, included unmodified under the [SIL Open Font License 1.1](assets/fonts/Barlow-OFL.txt).
@@ -35,4 +44,4 @@ Desktop distributions include [Godot Engine 4.6.3](https://godotengine.org/licen
 
 ## Optional services
 
-System speech voices and optional model services are supplied separately. No model weights, external 3D models, third-party sound recordings or external map datasets are bundled.
+System speech voices and optional model services are supplied separately. No model weights, third-party sound recordings or external map datasets are bundled.

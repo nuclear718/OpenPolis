@@ -37,12 +37,7 @@
       "docs/screenshots/arrival.jpg",
       "docs/screenshots/north-quay.jpg",
       "docs/screenshots/sunport-aerial.jpg",
-      "docs/screenshots/on-foot.jpg",
       "docs/screenshots/split-spoke.jpg",
-      "docs/screenshots/yun.jpg",
-      "docs/screenshots/bo.jpg",
-      "docs/screenshots/sora.jpg",
-      "docs/screenshots/tai.jpg",
       "docs/screenshots/sol-vermilion.jpg",
       "docs/screenshots/sol-teal.jpg"
     ],
@@ -60,6 +55,20 @@
     "license": "LicenseRef-OpenPolis-Assets",
     "source": "OpenPolis source-available edition. In-engine Godot capture with Barlow Condensed and Noto Sans TC.",
     "changes": "AI-assisted camera script and new source-available cover treatment. Restrictions cover only protectable additions. Prior imagery remains CC0 and brand use follows TRADEMARK.md.",
+    "notice": "LICENSE-ASSETS"
+  },
+  {
+    "files": [
+      "docs/screenshots/yun.jpg",
+      "docs/screenshots/bo.jpg",
+      "docs/screenshots/sora.jpg",
+      "docs/screenshots/tai.jpg",
+      "docs/screenshots/on-foot.jpg"
+    ],
+    "author": "OpenPolis contributors",
+    "license": "LicenseRef-OpenPolis-Assets",
+    "source": "Sunport in Godot 4.6.3 Forward+ with the OpenPolis resident rigs and MakeHuman-derived portraits listed below.",
+    "changes": "New in-engine captures with AI-assisted camera scripts. Terms cover only protectable additions. Previously released images and third-party inputs retain their prior terms.",
     "notice": "LICENSE-ASSETS"
   },
   {
@@ -122,5 +131,64 @@
     "license": "CC0-1.0",
     "source": "https://polyhaven.com/a/evening_road_01_puresky",
     "changes": "Unmodified 2K Radiance HDR panorama. The sky shader rotates and grades the sky and adds a solar disk."
+  },
+  {
+    "files": [
+      "assets/portraits/yun.glb",
+      "assets/portraits/bo.glb",
+      "assets/portraits/sora.glb",
+      "assets/portraits/tai.glb",
+      "assets/portraits/courier.glb"
+    ],
+    "author": "Data Collection AB, Joel Palmius, Jonas Hauquier, Manuel Bastioni (MakeHuman base and targets), OpenPolis contributors (adaptations)",
+    "license": "LicenseRef-OpenPolis-Assets",
+    "source": "CC0-1.0 source geometry and morphs from https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/ (3dobjs/base.obj and six adult macrodetail targets). See THIRD_PARTY.md.",
+    "changes": "AI-assisted head-only extraction, morph blending, individual cheek, jaw, nose and mouth shaping, UV remap and quad subdivision. Exported as glTF 2.0 in metres. Only protectable additions are covered. CC0 inputs remain CC0.",
+    "notice": "LICENSE-ASSETS"
+  },
+  {
+    "files": [
+      "assets/portraits/yun.jpg"
+    ],
+    "author": "OnlyTheGhosts",
+    "license": "CC0-1.0",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/skins01.html (skins/onlytheghosts_young_eurasian_female/young_eurasian_female_diffuse.png)",
+    "changes": "Extracted the face atlas from the diffuse map with a Godot script and encoded it as a 768 x 1408 sRGB JPEG. Colour grading and grooming run in the game."
+  },
+  {
+    "files": [
+      "assets/portraits/sora.jpg"
+    ],
+    "author": "MargaretToigo",
+    "license": "CC0-1.0",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/skins01.html (skins/toigo_light_skin_female_freckles/young_lightskinned_female_diffuse_freckles.png)",
+    "changes": "Extracted the face atlas from the diffuse map with a Godot script and encoded it as a 768 x 1408 sRGB JPEG. Colour grading and grooming run in the game."
+  },
+  {
+    "files": [
+      "assets/portraits/bo.jpg"
+    ],
+    "author": "Mindfront",
+    "license": "CC0-1.0",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html (skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png)",
+    "changes": "Extracted the face atlas from the diffuse map with a Godot script and encoded it as a 768 x 1408 sRGB JPEG. Colour grading and grooming run in the game."
+  },
+  {
+    "files": [
+      "assets/portraits/tai.jpg"
+    ],
+    "author": "MargaretToigo",
+    "license": "CC0-1.0",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html (skins/toigo_light_skin_male_freckles/young_lightskinned_male_diffuse_Freckles.png)",
+    "changes": "Extracted the face atlas from the diffuse map with a Godot script and encoded it as a 768 x 1408 sRGB JPEG. Colour grading and grooming run in the game."
+  },
+  {
+    "files": [
+      "assets/portraits/courier.jpg"
+    ],
+    "author": "MargaretToigo",
+    "license": "CC0-1.0",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/skins02.html (skins/toigo_light_skin_male_bronze/young_lightskinned_male_diffuse_Bronze.png)",
+    "changes": "Extracted the face atlas from the diffuse map with a Godot script and encoded it as a 768 x 1408 sRGB JPEG. Colour grading and grooming run in the game."
   }
 ]

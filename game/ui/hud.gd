@@ -70,6 +70,9 @@ func _send(message: String) -> void:
 	end_chat()
 	submitted.emit(_talk_to, message.strip_edges())
 
+func speaker() -> String:
+	return _talk_to if chat.visible else ""
+
 func end_chat() -> void:
 	chat.release_focus()
 	chat.visible = false
@@ -110,7 +113,7 @@ func _diamond(at: Vector2, r: float, color: Color) -> void:
 	]), color)
 
 func _draw() -> void:
-	if state.is_empty():
+	if state.is_empty() or chat.visible:
 		return
 	var w := size.x
 	var h := size.y
@@ -152,8 +155,7 @@ func _draw() -> void:
 	else:
 		_panel(w-218, h-84, 184, 50)
 		_center(Vector2(w-126,h-52), language.line("hud.sprint"), 19)
-	if not chat.visible:
-		_hints(w/2, h-78)
+	_hints(w/2, h-78)
 	if _remaining > 0:
 		var length := clampf(_font.get_string_size(_line, 0, -1, 19).x + 60, 248, 660)
 		var area := _font.get_multiline_string_size(_line, HORIZONTAL_ALIGNMENT_CENTER, length - 48, 19)

@@ -23,8 +23,8 @@ const AXLE := 1.31
 const SILL := -0.347
 const BAND := [0.0, 0.020, 0.161, 0.174, 0.186]
 
-var driver: MeshInstance3D
-var passenger: MeshInstance3D
+var driver_seat := Node3D.new()
+var passenger_seat := Node3D.new()
 var reflective_surfaces: Array[ShaderMaterial] = []
 var _body := Panels.new()
 var _glass := Panels.new()
@@ -55,8 +55,6 @@ func build(config: Dictionary, hubs: Array) -> void:
 	add_child(_car_mesh)
 	reflective_surfaces.append(_car_mesh.mesh.surface_get_material(0))
 	_glazing()
-	driver = _person(-0.384, Color("#247c81"))
-	passenger = _person(0.384, AMBER)
 	_tires(hubs)
 	_tracks()
 	_contact_shadow()
@@ -277,6 +275,12 @@ func _glazing() -> void:
 
 
 func _cockpit() -> void:
+	# The residents' seated poses are rooted at the hips, behind the dashboard.
+	for seat in [driver_seat, passenger_seat]:
+		seat.name = "DriverSeat" if seat == driver_seat else "PassengerSeat"
+		seat.position = Vector3(-.384 if seat == driver_seat else .384, -.076, .13)
+		seat.scale = Vector3.ONE * .94
+		add_child(seat)
 	_body.box(Vector3(0,0.239,0.164),Vector3(1.55,0.085,1.92),RUBBER,Panels.TIRE)
 	_body.pill(Vector3(0,0.278,-0.542),Vector3(1.48,0.119,0.48),0.049,TRIM,Panels.TIRE)
 	_body.pill(Vector3(0,0.294,0.882),Vector3(1.435,0.079,0.507),0.038,RUBBER,Panels.TIRE)
@@ -290,26 +294,13 @@ func _cockpit() -> void:
 		_body.brace(Vector3(s*0.537,0.325,0.445),Vector3(s*0.227,0.499,0.445),0.036,_paint)
 		_body.brace(Vector3(s*0.71,0.325,0.99),Vector3(s*0.51,0.662,0.636),0.033,TRIM,Panels.ALLOY)
 	var wheel_axis := Basis(Vector3.UP,-PI/2)*Basis(Vector3.BACK,0.23)
+	var hub := Vector3(-.384, .374, -.185)
 	_body.lathe([Vector2(-0.017,0.135),Vector2(-0.012,0.151),Vector2(0.012,0.151),
-		Vector2(0.017,0.135),Vector2(0.008,0.123)],RUBBER,Panels.TIRE,20,Vector3(-0.384,0.396,-0.264),wheel_axis)
-	_body.box(Vector3(-0.384,0.382,-0.264),Vector3(0.261,0.038,0.027),TRIM,Panels.ALLOY)
-
-
-func _person(x: float, shirt: Color) -> MeshInstance3D:
-	var skin := Color("#c98557")
-	_body.pill(Vector3(x,0.323,0.172),Vector3(0.368,0.241,0.19),0.08,shirt,Panels.TIRE)
-	for arm: float in [-1, 1]:
-		var reach := -0.267 if x < 0 else -0.091
-		_body.brace(Vector3(x+arm*0.164,0.368,0.127),Vector3(x+arm*0.135,0.366,reach),0.073,shirt)
-		_body.pill(Vector3(x+arm*0.135,0.368,reach),Vector3(0.068,0.078,0.076),0.032,skin)
-	_body.pill(Vector3(x,0.514,0.114),Vector3(0.184,0.239,0.201),0.085,skin,Panels.TIRE)
-	_body.pill(Vector3(x,0.604,0.148),Vector3(0.202,0.127,0.214),0.063,RUBBER,Panels.TIRE)
-	_body.pill(Vector3(x,0.549,0.208),Vector3(0.196,0.191,0.115),0.076,RUBBER,Panels.TIRE)
-	_body.pill(Vector3(x,0.532,0.007),Vector3(0.18,0.048,0.033),0.016,TRIM,Panels.BLACK)
-	var person := _body.finish()
-	person.hide()
-	add_child(person)
-	return person
+		Vector2(0.017,0.135),Vector2(0.008,0.123),Vector2(-.008,.123),Vector2(-.017,.135)],
+		RUBBER,Panels.TIRE,36,hub,wheel_axis)
+	_body.brace(hub, Vector3(-.384,.287,-.43),.042,TRIM,Panels.BLACK)
+	_body.box(hub,Vector3(.261,.038,.027),TRIM,Panels.ALLOY)
+	_body.pill(hub,Vector3(.101,.084,.061),.033,RUBBER,Panels.TIRE)
 
 
 func _tail() -> void:

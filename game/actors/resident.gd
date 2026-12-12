@@ -7,6 +7,7 @@ const THIGH := .425
 const SHIN := .405
 const ANKLE := .094
 
+var _portrait := preload("res://game/actors/portrait.gd").new()
 var _hip := Node3D.new()
 var _chest := Node3D.new()
 var _head := Node3D.new()
@@ -16,6 +17,8 @@ var _shins: Array[Node3D] = []
 var _feet: Array[Node3D] = []
 var _arms: Array[Node3D] = []
 var _elbows: Array[Node3D] = []
+var _seated := false
+var attention := 0.0
 var _clock := 0.0
 var _cycle := 0.0
 var _pace := 0.0
@@ -30,10 +33,10 @@ func build(style: int, jacket: Color) -> void:
 	add_child(_hip)
 	_hip.add_child(_chest)
 	_chest.add_child(_head)
-	_head.position = Vector3(0, .568, -.008)
+	_head.position = Vector3(0, .552, -.012)
 	outfit.waistband(_hip)
 	outfit.torso(_chest)
-	outfit.face(_head)
+	_portrait.build(_head, outfit.style, jacket, outfit.skin)
 	for s in [-1., 1.]:
 		var thigh := _joint(_hip, Vector3(s*.091, 0, 0))
 		var shin := _joint(thigh, Vector3.DOWN*THIGH)
@@ -42,7 +45,7 @@ func build(style: int, jacket: Color) -> void:
 		_thighs.append(thigh)
 		_shins.append(shin)
 		_feet.append(foot)
-		var shoulder := Vector3(s*(.178 if outfit.slim else .204), .436, .002)
+		var shoulder := Vector3(s*(.168 if outfit.slim else .192), .421, .002)
 		var arm := _joint(_chest, shoulder)
 		var elbow := _joint(arm, Vector3.DOWN*.301)
 		outfit.arm(arm, elbow, s)
@@ -64,6 +67,14 @@ func _joint(parent: Node3D, at: Vector3) -> Node3D:
 
 func animate(speed: float, mode: String, delta: float) -> void:
 	_clock += delta
+	_portrait.animate(_clock, attention)
+	if mode == "seated_driver" or mode == "seated_passenger":
+		_sit(mode == "seated_driver")
+		return
+	if _seated:
+		_seated = false
+		for thigh in _thighs:
+			thigh.visible = true
 	_pace = lerpf(_pace, speed, 1 - exp(-21.0*delta))
 	_fear = move_toward(_fear, 1.0 if mode == "flee" else 0.0, delta*5.)
 	_call = move_toward(_call, 1.0 if mode == "report" else 0.0, delta*4.)
@@ -80,7 +91,7 @@ func animate(speed: float, mode: String, delta: float) -> void:
 	_chest.rotation = Vector3(-.025 - active*(.078+.125*run) + idle*.009,
 		idle*.03 + active*.132*cos(wave), idle*.024 + active*.052*sin(wave))
 	_head.rotation = Vector3(-_chest.rotation.x*.69 + .032 * cos(_clock * 1.15),
-		.135*sin(_clock*.84)-_chest.rotation.y*.74+_fear*.55, idle*.044)
+		(.135-.084*attention)*sin(_clock*.84)-_chest.rotation.y*.74+_fear*.55, idle*.044)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var t := fposmod(_cycle+i*.5, 1.)
@@ -90,11 +101,29 @@ func animate(speed: float, mode: String, delta: float) -> void:
 		var curl := .23 + active*(.45+.80*run) + _fear*.3
 		var arm_angle := swing - curl*.46 + idle*.054
 		var elbow_angle := curl + swing*.24
-		_arms[i].rotation = Vector3(arm_angle, -.13*side, side*(.137+.073*active))
+		_arms[i].rotation = Vector3(arm_angle, -.13*side, side*(.115+.073*active))
 		_elbows[i].rotation = Vector3(elbow_angle, 0, side*-.093)
 	_phone.visible = _call > .45
 	if _call > 0.0:
 		_hold_phone()
+
+
+# The seat locates the hip. Legs are hidden in the opaque lower cabin.
+func _sit(driver: bool) -> void:
+	if not _seated:
+		_seated = true
+		_pace = 0.
+		_call = 0.
+		_fear = 0.
+		_hip.position = Vector3.ZERO
+		_phone.visible = false
+		for i in 2:
+			var side := -1. if i == 0 else 1.
+			_thighs[i].visible = false
+			_arms[i].rotation = Vector3(.46 if driver else .1, 0, .08*side)
+			_elbows[i].rotation = Vector3(1.96 if driver else 1.48, -.15*side, -.25*side)
+	_chest.rotation = Vector3(.055 if driver else .1, 0, 0)
+	_head.rotation = Vector3(-.058 + .018*sin(_clock*1.25), .06*sin(_clock*.86), 0)
 
 
 func _hold_phone() -> void:

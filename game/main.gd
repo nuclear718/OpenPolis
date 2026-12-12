@@ -12,6 +12,7 @@ var car := preload("res://game/vehicle/car.gd").new()
 var daylight := preload("res://game/world/daylight.gd").new()
 var district := preload("res://game/world/district.gd").new()
 var camera := preload("res://game/core/chase_camera.gd").new()
+var conversation := preload("res://game/core/conversation_camera.gd").new()
 var director := preload("res://game/ai/director.gd").new()
 var deliveries := preload("res://game/core/deliveries.gd").new()
 var sound := preload("res://game/core/sound.gd").new()
@@ -54,7 +55,7 @@ func _ready() -> void:
 	for profile in data.npcs:
 		var person := Person.new()
 		add_child(person)
-		person.setup(profile, _vector(profile.position), people.size()+1)
+		person.setup(profile, _vector(profile.position), Person.look_for(profile))
 		people[profile.id] = person
 	add_child(director)
 	director.setup(data.npcs, data.quests)
@@ -63,6 +64,7 @@ func _ready() -> void:
 	deliveries.setup(data.quests)
 	deliveries.completed.connect(_complete)
 	add_child(camera)
+	add_child(conversation)
 	add_child(sound)
 	get_tree().auto_accept_quit = false
 	var overlay := CanvasLayer.new()
@@ -146,7 +148,9 @@ func _physics_process(dt: float) -> void:
 	var blocked := hud.chat.visible or hud.help or hud.show_map
 	var command := Commands.sample(driving, blocked)
 	car.set_command(command)
-	if not driving:
+	if driving:
+		player.seated_pose(dt)
+	else:
 		var move := Vector3(command.steer, 0, -command.throttle).normalized().rotated(Vector3.UP, camera.yaw)
 		player.step(move * (settings.run_speed if command.run else settings.walk_speed), dt)
 	if car.position.y < -5.0 or (not driving and player.position.y < -5.0):
@@ -161,6 +165,7 @@ func _physics_process(dt: float) -> void:
 	if Vector2(facing.x,facing.z).length() > .3:
 		_heading = atan2(facing.x, facing.z)
 	camera.follow(at, _heading, speed, driving, not blocked and Input.is_action_pressed("look_back"), dt)
+	conversation.frame(people.get(hud.speaker()), daylight.high_quality, camera)
 	if not driving:
 		player.set_close_view(camera.global_position.distance_to(at+Vector3.UP*1.4) < .72)
 	sound.update(speed, command.throttle, car.slip_amount(), driving, dt)
@@ -211,7 +216,7 @@ func _recover() -> void:
 		director.cancel(id)
 	_heading = deg_to_rad(settings.heading_degrees)
 	car.reset_to(_spawn, _heading)
-	player.board(true)
+	player.board(car.driver_seat(), true)
 	driving = true
 	if companion:
 		_seat()
@@ -225,11 +230,11 @@ func _toggle_car() -> void:
 		if not floor_spot.is_finite() or car.is_overturned():
 			hud.notify(language.line("car.blocked"))
 			return
-		player.board(false, floor_spot)
+		player.disembark(floor_spot)
 		player.rotation.y = _heading
 		driving = false
 	elif player.position.distance_to(car.position) < 3.8 and car.speed_kph() <= STOPPED:
-		player.board(true)
+		player.board(car.driver_seat(), true)
 		driving = true
 		camera.snap(car.position, _heading)
 	else:
@@ -302,8 +307,7 @@ func _apply_decision(id: String, action: String, payload: Dictionary) -> void:
 	sound.speak(payload.say)
 
 func _seat() -> void:
-	companion.board(true)
-	car.set_passenger(true)
+	companion.board(car.passenger_seat())
 
 func _leave() -> void:
 	if not companion.visible:
@@ -311,8 +315,7 @@ func _leave() -> void:
 		if not exit.is_finite() or car.speed_kph() > STOPPED:
 			hud.notify(language.line("ride.no_room"))
 			return
-		companion.board(false, exit)
-		car.set_passenger(false)
+		companion.disembark(exit)
 	companion.mode = "idle"
 	companion.home = companion.position
 	hud.notify(language.line("ride.goodbye") % language.localize(companion.profile.name))
@@ -339,6 +342,8 @@ func _update_people(dt: float) -> void:
 				person.mode = "idle"
 				companion = null
 				hud.notify(language.line("ride.lost"))
+	if companion and not companion.visible:
+		companion.seated_pose(dt)
 	_crash = 0.0
 
 func _complete(title: Dictionary, reward: int) -> void:

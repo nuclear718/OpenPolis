@@ -22,7 +22,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 | [core](game/core/) | 資料檢查、語言設定、輸入指令、交付計分、鏡頭、程序音效 | 不解析供應商回應，不從 UI 讀取獎勵 |
 | [world](game/world/) | 分區靜態碰撞體、實例化建物、道路、岸線及日照 | 只消費地圖資料，不依賴玩家或 NPC |
 | [vehicle](game/vehicle/) | Jolt 剛體、四輪接地、懸吊、輪胎側向力、車體與胎痕 | 不讀鍵盤，不控制鏡頭，不直接發派任務 |
-| [actors](game/actors/) | CharacterBody3D 的步行、跟隨、逃離和可見狀態 | 不發網路請求，不修改金錢 |
+| [actors](game/actors/) | CharacterBody3D 的步行、跟隨、逃離、[角色外觀與坐姿](docs/CHARACTERS.md) | 不發網路請求，不修改金錢 |
 | [ai](game/ai/) | 離線意圖、非同步模型請求與工具白名單 | 僅發送 `decided` 訊號。不可執行模型提供的腳本、路徑或座標 |
 | [ui](game/ui/) | 儀表、地圖、輸入框與操作說明 | 讀取快照，送出文字訊號。遊戲規則不依賴 HUD 繪製 |
 
@@ -38,7 +38,7 @@ Input → Commands.sample → main._physics_process → car.set_command → Jolt
 | [session.json](data/session.json) | `spawn` 為地面位置，`heading_degrees` 為繞 Y 軸角度。步行速度 m/s，危險車速 km/h，撞擊速度變化 m/s，距離 m，警戒時間 s |
 | [district.json](data/district.json) | `axes` 是兩個方向共用的路網中心線，預設相隔 120 m。每個 `cell` 恰出現一次。建物沿東南、東北、西北、西南排序，`corner` 指招牌位置，`floors` 指樓層。跳台由南往北升高 |
 | [vehicle.json](data/vehicle.json) | 車重 kg，速度上限 km/h，加減速及抓地 m/s²，轉向角度 °，離地高度 m，彈簧 N/m，阻尼 N·s/m。車身幾何與輪距要一起檢查 |
-| [npcs.json](data/npcs.json) | 唯一 `id`、`position`、`name`、`color`、`persona`、`greeting` 與 `quest_id`。預設人行道高度 0.14 m |
+| [npcs.json](data/npcs.json) | 唯一 `id`、`position`、`name`、`color`、`persona`、`greeting` 與 `quest_id`。預設人行道高度 0.14 m。選填的 `appearance` 可指定既有居民外觀，省略時按 ID 配對 |
 | [quests.json](data/quests.json) | `trigger` 目前支援 `arrive`。距離 `target` 不超過 `radius` 時結算一次 `reward`。每局只允許一個進行中的委託 |
 
 增加街區需維持軸線順序、對稱的外圍與完整方格。建物使用固定種子按街區生成，以 MultiMesh 合批。擴圖後仍須檢查燈塔、海岸、地圖標記及攝影機遠裁切。實際街道資料匯入留給獨立工具，第一版沒有使用外部地圖資料。

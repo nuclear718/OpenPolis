@@ -95,34 +95,38 @@ To try a language for one session, run `python3 tools/run.py -- --language=ja`. 
 
 ## Meet the locals
 
+Stop by Coral Cafe and press **F** to talk to Yun. Look for the two pens tucked into her apron. Close the chat with **Esc**. When you offer her a lift with **G**, you can follow the same leather straps and brass fasteners from the sidewalk to the passenger seat.
+
 Press **Tab** to find the other residents. Each has one delivery for you. You can carry one order at a time and earn **$440** by finishing all four. Each pays once per session. Quitting resets jobs and earnings.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/yun.jpg" alt="Yun in her apron outside Coral Cafe."><br>
+      <img src="docs/screenshots/yun.jpg" alt="Yun wears gold hoops and a canvas apron beside the red Sol 07."><br>
       <strong>Yun · First Brew</strong><br>
       Coral Cafe opens before dawn. Yun always saves a pot for the early shift at the docks. Take it north to the lighthouse for <strong>$120</strong>.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/bo.jpg" alt="Bo with his film camera near Tide Market."><br>
+      <img src="docs/screenshots/bo.jpg" alt="Bo carries a film camera on a dark neck strap near Tide Market."><br>
       <strong>Bo · Opening Day</strong><br>
       Between shifts selling fish at Tide Market, Bo photographs the old docks on film. His prints go on display today. Take them west to Port Gallery for <strong>$80</strong>.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/sora.jpg" alt="Sora in a pink cap on the sidewalk."><br>
+      <img src="docs/screenshots/sora.jpg" alt="Sora in a pink cap and running jacket, with the waterfront road behind her."><br>
       <strong>Sora · Catch the Wind</strong><br>
       Sora teaches at the Kite Club and can read the breeze in the clouds. Bring a spool of kite string east to the club for <strong>$140</strong>.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/tai.jpg" alt="Tai wearing blue headphones on a palm-lined street."><br>
+      <img src="docs/screenshots/tai.jpg" alt="Tai wears blue over-ear headphones beside the radio station."><br>
       <strong>Tai · Fan Mail</strong><br>
       Last night's song requests came from across the sea. Tai hosts the late show on Wave Radio and writes back by hand. Deliver the letters south to Palm Post for <strong>$100</strong>.
     </td>
   </tr>
 </table>
+
+*Captured in Godot with the HUD hidden and camera angles chosen for each portrait.* The [character guide](docs/CHARACTERS.md) shows how to change an outfit, fit a new face and test the result in the street and the car.
 
 ### Give someone a lift
 

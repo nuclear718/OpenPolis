@@ -11,5 +11,6 @@ void fragment() {
 	SPECULAR = .81;
 	CLEARCOAT = 1.;
 	CLEARCOAT_ROUGHNESS = .07;
-	ALPHA = .71;
+	// Keep occupants legible head-on and favor reflections at glancing angles.
+	ALPHA = mix(.49, .86, pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 2.));
 }
